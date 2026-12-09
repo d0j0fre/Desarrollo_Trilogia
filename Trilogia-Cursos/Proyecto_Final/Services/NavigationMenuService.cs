@@ -23,8 +23,28 @@ public sealed record ScreenAccess(IReadOnlyList<IReadOnlyList<string>> RoleLists
 /// </summary>
 public static class NavigationMenu
 {
+    /// <summary>Lo personal de cada empleado. Antes eran botones sueltos en la barra principal.</summary>
+    public const string PersonalSectionLabel = "Mi espacio";
+
+    /// <summary>Herramientas de trabajo diario. Antes también eran botones sueltos en la barra.</summary>
+    public const string ToolsSectionLabel = "Herramientas";
+
     public static readonly IReadOnlyList<NavigationMenuSection> AdminPanel =
     [
+        new(PersonalSectionLabel, "fa-user-circle",
+        [
+            new("EmployeePortal", "Index", "fa-id-badge", "Mi portal"),
+            new("MyAttendance", "Index", "fa-clock", "Mis jornadas"),
+            new("MyPaySlips", "Index", "fa-file-invoice-dollar", "Mis boletas"),
+            new("MyGoal", "Index", "fa-bullseye", "Mi meta"),
+            new("DriverDeliveries", "Index", "fa-truck", "Mis entregas"),
+        ]),
+        new(ToolsSectionLabel, "fa-toolbox",
+        [
+            new("SellerOrders", "Index", "fa-shopping-basket", "Venta móvil"),
+            new("Assistant", "Index", "fa-robot", "Asistente"),
+            new("MobileApp", "Index", "fa-mobile-alt", "Aplicación móvil"),
+        ]),
         new("Inventario", "fa-boxes",
         [
             new("Inventory", "Index", "fa-boxes", "Inventario"),
@@ -38,6 +58,7 @@ public static class NavigationMenu
         new("Ventas y Pedidos", "fa-shopping-bag",
         [
             new("OrdersAdmin", "Index", "fa-clipboard-list", "Pedidos"),
+            new("ManagerOrders", "Index", "fa-clipboard-check", "Pedidos retenidos"),
             new("Billing", "Index", "fa-file-invoice-dollar", "Facturación"),
             new("AccountsReceivableAdmin", "Index", "fa-receipt", "Cuentas por Cobrar"),
             new("Promotions", "Index", "fa-tags", "Promociones"),
@@ -53,7 +74,6 @@ public static class NavigationMenu
             new("Fleet", "Alerts", "fa-bell", "Alertas de flota"),
             new("Comodatos", "Index", "fa-handshake", "Comodatos"),
             new("Comodatos", "Profitability", "fa-chart-pie", "Rentabilidad de comodatos"),
-            new("MobileApp", "Index", "fa-mobile-alt", "Aplicación móvil"),
         ]),
         new("Finanzas", "fa-coins",
         [
@@ -102,12 +122,9 @@ public static class NavigationMenu
         ]),
     ];
 
-    /// <summary>
-    /// Aplicación móvil la abre cualquier usuario del personal y ya tiene su botón propio en
-    /// la barra; dentro del panel solo la ve el Administrador, que es quien publica versiones.
-    /// </summary>
-    public static bool IsPanelOnlyForAdministrator(NavigationMenuLink link) =>
-        link.Controller == "MobileApp" && link.Action == "Index";
+    /// <summary>Secciones abiertas a todo el personal: sus pantallas solo piden sesión o un rol, no un permiso administrativo.</summary>
+    public static bool IsStaffSection(NavigationMenuSection section) =>
+        section.Label is PersonalSectionLabel or ToolsSectionLabel;
 
     private static readonly ConcurrentDictionary<string, ScreenAccess> AccessCache = new(StringComparer.OrdinalIgnoreCase);
 
@@ -193,15 +210,20 @@ public sealed class NavigationMenuService(IRolePermissionService permissionServi
     /// <summary>Secciones del panel con solo las opciones que el rol puede abrir; las vacías no se devuelven.</summary>
     public async Task<IReadOnlyList<NavigationMenuSection>> GetAdminPanelAsync(string? role)
     {
-        var isAdmin = string.Equals(role, "Administrador", StringComparison.OrdinalIgnoreCase);
         var sections = new List<NavigationMenuSection>();
+        // El cliente no tiene panel: su menú es «Mi cuenta». Varias pantallas del personal solo
+        // piden sesión iniciada y, sin esta regla, se le mostrarían.
+        if (string.IsNullOrWhiteSpace(role) || string.Equals(role, "Cliente", StringComparison.OrdinalIgnoreCase))
+        {
+            return sections;
+        }
+
         foreach (var section in NavigationMenu.AdminPanel)
         {
             var links = new List<NavigationMenuLink>();
             foreach (var link in section.Links)
             {
-                if ((isAdmin || !NavigationMenu.IsPanelOnlyForAdministrator(link))
-                    && await CanOpenAsync(role, link.Controller, link.Action))
+                if (await CanOpenAsync(role, link.Controller, link.Action))
                 {
                     links.Add(link);
                 }
