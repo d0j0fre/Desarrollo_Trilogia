@@ -546,8 +546,8 @@
 
 .s3-storefront-page .s3-shop-filter:hover,
 .s3-storefront-page .s3-shop-filter.active {
-    border-color: var(--ds-view, #6E1622);
-    background: var(--ds-view, #6E1622);
+    border-color: #1F1F1F;
+    background: #1F1F1F;
     color: var(--brand-white);
 }
 
@@ -557,8 +557,8 @@
 }
 
 .s3-storefront-page .s3-active-pill {
-    background: rgba(var(--brand-red-primary-rgb), .08);
-    color: var(--brand-red-primary);
+    background: rgba(var(--brand-black-rgb), .07);
+    color: var(--brand-black);
 }
 
 .s3-storefront-page .s3-product-card__image {
@@ -1283,16 +1283,16 @@
 }
 
 .s4-client-portal-page .s4-client-primary-action {
-    border-color: var(--ds-view, #6E1622);
-    background: var(--ds-view, #6E1622);
-    color: var(--brand-white);
+    border-color: var(--ds-view-border, #1F1F1F);
+    background: var(--ds-view, #FFFFFF);
+    color: var(--ds-view-ink, #1F1F1F);
 }
 
 .s4-client-portal-page .s4-client-primary-action:hover,
 .s4-client-portal-page .s4-client-primary-action:focus {
-    border-color: var(--ds-view-hover, #8B1C2A);
-    background: var(--ds-view-hover, #8B1C2A);
-    color: var(--brand-white);
+    border-color: var(--ds-view-hover, #1F1F1F);
+    background: var(--ds-view-hover, #1F1F1F);
+    color: var(--ds-view-hover-ink, #FFFFFF);
 }
 
 /* Navegacion hacia atras sobre el hero oscuro: neutro de contorno claro. */
@@ -1311,16 +1311,16 @@
 
 /* Acciones de lectura dentro de las tablas del portal. */
 .s4-client-portal-page .s4-client-table-action {
-    border-color: var(--ds-view, #6E1622);
-    background: var(--ds-view, #6E1622);
-    color: var(--brand-white);
+    border-color: var(--ds-view-border, #1F1F1F);
+    background: var(--ds-view, #FFFFFF);
+    color: var(--ds-view-ink, #1F1F1F);
 }
 
 .s4-client-portal-page .s4-client-table-action:hover,
 .s4-client-portal-page .s4-client-table-action:focus {
-    border-color: var(--ds-view-hover, #8B1C2A);
-    background: var(--ds-view-hover, #8B1C2A);
-    color: var(--brand-white);
+    border-color: var(--ds-view-hover, #1F1F1F);
+    background: var(--ds-view-hover, #1F1F1F);
+    color: var(--ds-view-hover-ink, #FFFFFF);
 }
 
 .s4-client-portal-page .s4-client-danger-action {
@@ -1366,16 +1366,16 @@
 }
 
 .s4-client-invoice-page .s4-client-invoice-primary {
-    border-color: var(--ds-view, #6E1622);
-    background: var(--ds-view, #6E1622);
-    color: var(--brand-white);
+    border-color: var(--ds-view-border, #1F1F1F);
+    background: var(--ds-view, #FFFFFF);
+    color: var(--ds-view-ink, #1F1F1F);
 }
 
 .s4-client-invoice-page .s4-client-invoice-primary:hover,
 .s4-client-invoice-page .s4-client-invoice-primary:focus {
-    border-color: var(--ds-view-hover, #8B1C2A);
-    background: var(--ds-view-hover, #8B1C2A);
-    color: var(--brand-white);
+    border-color: var(--ds-view-hover, #1F1F1F);
+    background: var(--ds-view-hover, #1F1F1F);
+    color: var(--ds-view-hover-ink, #FFFFFF);
 }
 
 .s4-client-invoice-page .s4-client-invoice-document {
@@ -1529,16 +1529,16 @@
 }
 
 .billing-page .billing-action-link {
-    border-color: var(--ds-view, #6E1622);
+    border-color: var(--ds-view-border, #1F1F1F);
     border-radius: 6px;
-    color: var(--ds-view, #6E1622);
+    color: var(--ds-view-ink, #1F1F1F);
 }
 
 .billing-page .billing-action-link:hover,
 .billing-page .billing-action-link:focus {
-    background: var(--ds-view, #6E1622);
-    border-color: var(--ds-view, #6E1622);
-    color: var(--brand-white);
+    border-color: var(--ds-view-hover, #1F1F1F);
+    background: var(--ds-view-hover, #1F1F1F);
+    color: var(--ds-view-hover-ink, #FFFFFF);
 }
 
 .billing-page .list-group-item {

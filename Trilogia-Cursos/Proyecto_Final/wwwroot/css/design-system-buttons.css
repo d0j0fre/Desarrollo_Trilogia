@@ -18,18 +18,23 @@
     --ds-action-soft: #1E7A4F;       /* 5.31:1 sobre blanco */
     --ds-action-soft-hover: #23895A; /* 4.58:1 sobre blanco */
 
-    /* Lectura / visualizacion - vino oscuro (borgona) */
-    --ds-view: #6E1622;              /* 11.66:1 sobre blanco */
-    --ds-view-hover: #8B1C2A;        /*  9.29:1 sobre blanco */
-    --ds-view-active: #58111B;
-    --ds-view-rgb: 110, 22, 34;
+    /* Lectura / visualizacion - blanco con borde y texto negro.
+       El rojo/vino queda solo para alertas, eliminar y cerrar sesion. */
+    --ds-view: #FFFFFF;              /* fondo */
+    --ds-view-border: #1F1F1F;       /* borde y texto: 16.6:1 sobre blanco */
+    --ds-view-ink: #1F1F1F;
+    --ds-view-hover: #1F1F1F;        /* al pasar el cursor se invierte: fondo negro */
+    --ds-view-hover-ink: #FFFFFF;
+    --ds-view-active: #000000;
+    --ds-view-rgb: 31, 31, 31;
 
-    /* Edicion / modificacion - mostaza opaca */
-    --ds-edit: #C9A227;              /* 6.81:1 con texto #1F1F1F */
-    --ds-edit-hover: #B08D1C;        /* 5.23:1 con texto #1F1F1F */
-    --ds-edit-active: #9A7B16;
+    /* Edicion / modificacion - amarillo pastel (no chillon) */
+    --ds-edit: #F6E7A8;              /* 14.0:1 con texto #1F1F1F */
+    --ds-edit-border: #D9BD5C;
+    --ds-edit-hover: #EFD985;        /* 12.6:1 con texto #1F1F1F */
+    --ds-edit-active: #E6CC6A;
     --ds-edit-ink: #1F1F1F;
-    --ds-edit-rgb: 201, 162, 39;
+    --ds-edit-rgb: 217, 189, 92;
 
     /* Alerta / estado destructivo - granate opaco */
     --ds-danger: #8B0E16;            /* 9.67:1 sobre blanco */
@@ -194,22 +199,23 @@
 
 .btn-ds-view {
     background-color: var(--ds-view) !important;
-    border-color: var(--ds-view) !important;
-    color: var(--ds-ink-light) !important;
+    border-color: var(--ds-view-border) !important;
+    color: var(--ds-view-ink) !important;
 }
 
 .btn-ds-view:hover,
 .btn-ds-view:focus {
     background-color: var(--ds-view-hover) !important;
     border-color: var(--ds-view-hover) !important;
-    color: var(--ds-ink-light) !important;
-    box-shadow: 0 8px 18px rgba(var(--ds-view-rgb), .26);
+    color: var(--ds-view-hover-ink) !important;
+    box-shadow: 0 8px 18px rgba(var(--ds-view-rgb), .22);
     transform: translateY(-1px);
 }
 
 .btn-ds-view:active {
     background-color: var(--ds-view-active) !important;
     border-color: var(--ds-view-active) !important;
+    color: var(--ds-view-hover-ink) !important;
     transform: translateY(0);
     box-shadow: none;
 }
@@ -267,12 +273,14 @@
 
 /* ---------------------------------------------------------
    5. EDICION / MODIFICACION
-   "Editar", "Modificar". Mostaza opaca, tinta oscura.
+   "Editar", "Modificar". Amarillo pastel, tinta oscura.
+   "Guardar", "Actualizar" y "Confirmar" usan .btn-ds-action (verde);
+   "Eliminar", "Inactivar" y "Cerrar sesion" usan .btn-ds-danger (rojo).
    --------------------------------------------------------- */
 
 .btn-ds-edit {
     background-color: var(--ds-edit) !important;
-    border-color: var(--ds-edit) !important;
+    border-color: var(--ds-edit-border) !important;
     color: var(--ds-edit-ink) !important;
 }
 
