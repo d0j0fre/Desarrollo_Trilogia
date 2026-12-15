@@ -9,7 +9,6 @@ namespace Proyecto_Final.Controllers
 {
     public class CartController : Controller
     {
-        private const string CartSessionKey = "CartItems";
         private static readonly HashSet<string> PaymentMethods = new(StringComparer.OrdinalIgnoreCase)
         {
             "Efectivo contra entrega",
@@ -56,12 +55,14 @@ namespace Proyecto_Final.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Add(int productoId, int cantidad = 1)
+        public async Task<IActionResult> Add(int productoId, int cantidad = 1, string? returnUrl = null)
         {
             var product = await _storeDbService.GetStoreProductByIdAsync(productoId);
             if (product is null)
             {
-                return NotFound();
+                if (!EsPeticionEnSegundoPlano()) return NotFound();
+                TempData["ErrorMessage"] = "Este producto ya no está disponible en la tienda.";
+                return ResultadoAgregar(null);
             }
 
             var items = GetCartItems();
@@ -100,12 +101,12 @@ namespace Proyecto_Final.Controllers
             {
                 TempData["LoginSuccess"] = $"{product.Nombre} fue agregado al carrito.";
             }
-            return RedirectToAction(nameof(Index));
+            return ResultadoAgregar(returnUrl);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> AddCombo(int comboId, int cantidad = 1, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> AddCombo(int comboId, int cantidad = 1, string? returnUrl = null, CancellationToken cancellationToken = default)
         {
             var combo = await _combos.GetStoreComboAsync(comboId, cancellationToken);
             if (combo is null || !combo.Disponible)
@@ -113,7 +114,7 @@ namespace Proyecto_Final.Controllers
                 // M-05: el formulario de la tienda recibe un mensaje que dice qué producto del combo falta
                 // (antes: página 404 en blanco o un JSON genérico).
                 TempData["ErrorMessage"] = await ExplicarComboNoDisponibleAsync(comboId, cancellationToken);
-                return RedirectToAction("Shop", "Home");
+                return EsPeticionEnSegundoPlano() ? ResultadoAgregar(null) : RedirectToAction("Shop", "Home");
             }
 
             var items = GetCartItems();
@@ -152,8 +153,37 @@ namespace Proyecto_Final.Controllers
             {
                 TempData["LoginSuccess"] = $"{combo.Nombre} fue agregado al carrito.";
             }
-            return RedirectToAction(nameof(Index));
+            return ResultadoAgregar(returnUrl);
         }
+
+        /// <summary>Unidades en el carrito, para refrescar el contador del encabezado.</summary>
+        [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public IActionResult Count() => Json(new { total = CartSession.CountUnits(HttpContext.Session) });
+
+        // Agregar no interrumpe la compra: la tienda (cart.js) recibe el resultado y el cliente sigue en la
+        // misma página. Sin JavaScript se vuelve a la página de origen, o al carrito si no se indicó.
+        private IActionResult ResultadoAgregar(string? returnUrl)
+        {
+            if (!EsPeticionEnSegundoPlano())
+            {
+                return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Index));
+            }
+
+            // Leer el aviso aquí lo consume: no vuelve a salir en la siguiente página.
+            var error = TempData["ErrorMessage"] as string;
+            var ajuste = TempData["WarningMessage"] as string;
+            var agregado = TempData["LoginSuccess"] as string;
+            return Json(new
+            {
+                level = error is not null ? "error" : ajuste is not null ? "warning" : "success",
+                message = error ?? ajuste ?? agregado,
+                total = CartSession.CountUnits(HttpContext.Session)
+            });
+        }
+
+        private bool EsPeticionEnSegundoPlano() =>
+            string.Equals(Request.Headers.XRequestedWith, "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -494,7 +524,7 @@ namespace Proyecto_Final.Controllers
                     TempData["ErrorMessage"] = "El pedido fue confirmado, pero no fue posible enviar el comprobante por correo.";
                 }
 
-                HttpContext.Session.Remove(CartSessionKey);
+                HttpContext.Session.Remove(CartSession.Key);
 
                 TempData["OrderConfirmation"] =
                     JsonSerializer.Serialize(confirmacion);
@@ -680,19 +710,9 @@ namespace Proyecto_Final.Controllers
             return refreshed;
         }
 
-        private List<CartItemViewModel> GetCartItems()
-        {
-            var json = HttpContext.Session.GetString(CartSessionKey);
-            if (string.IsNullOrWhiteSpace(json))
-                return new List<CartItemViewModel>();
+        private List<CartItemViewModel> GetCartItems() => CartSession.Read(HttpContext.Session);
 
-            return JsonSerializer.Deserialize<List<CartItemViewModel>>(json) ?? new List<CartItemViewModel>();
-        }
-
-        private void SaveCartItems(List<CartItemViewModel> items)
-        {
-            HttpContext.Session.SetString(CartSessionKey, JsonSerializer.Serialize(items));
-        }
+        private void SaveCartItems(List<CartItemViewModel> items) => CartSession.Save(HttpContext.Session, items);
     }
 }
 

@@ -186,9 +186,28 @@
                                     <strong>₡@item.Precio.ToString("N0")</strong>
                                     <small class="s3-stock-badge @stockClass">@item.EstadoStock</small>
                                 </div>
+                            </div>
+
+                            <div class="s3-product-card__actions">
                                 <a asp-controller="Home" asp-action="Detail" asp-route-id="@item.ProductoId" class="btn btn-ds-view btn-sm">
-                                    Ver
+                                    <i class="fa fa-eye mr-1"></i>Detalle
                                 </a>
+                                @if (item.Stock > 0)
+                                {
+                                    <form asp-controller="Cart" asp-action="Add" method="post" data-cart-add>
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="returnUrl" value="@(Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString)" />
+                                        <input type="hidden" name="productoId" value="@item.ProductoId" />
+                                        <input type="hidden" name="cantidad" value="1" />
+                                        <button type="submit" class="btn btn-ds-action btn-sm">
+                                            <i class="fa fa-shopping-cart mr-1"></i>Agregar
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-ds-neutral btn-sm" disabled>Agotado</button>
+                                }
                             </div>
                         </div>
                     </article>

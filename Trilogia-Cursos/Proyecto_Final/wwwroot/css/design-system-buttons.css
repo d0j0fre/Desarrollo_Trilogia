@@ -990,3 +990,134 @@
         display: flex;
     }
 }
+
+/* =========================================================
+   CARRITO: contador en el encabezado y aviso al agregar.
+   El cliente agrega y sigue comprando en la misma página.
+   ========================================================= */
+.site-header .site-header__badge[hidden] {
+    display: none;
+}
+
+.brand-navbar-shell .main-nav-2027 .nav-link.nav-btn[data-cart-link] {
+    position: relative;
+}
+
+.site-header .site-header__cart {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 40px;
+    margin-right: .6rem;
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 10px;
+    color: #f3f0e8;
+    text-decoration: none;
+}
+
+.site-header .site-header__cart:hover,
+.site-header .site-header__cart:focus {
+    border-color: var(--brand-gold);
+    color: var(--brand-gold-light);
+}
+
+@media (min-width: 992px) {
+    .site-header .site-header__cart {
+        display: none;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .site-header .site-header__cart .site-header__badge {
+        position: absolute;
+        margin-left: 0;
+        border: 2px solid #0b0b0c;
+    }
+}
+
+.btn.is-added {
+    pointer-events: none;
+}
+
+.cart-toast {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 1080;
+    display: flex;
+    align-items: flex-start;
+    gap: .8rem;
+    width: min(360px, calc(100vw - 32px));
+    padding: .9rem 1rem;
+    border: 1px solid rgba(0, 0, 0, .08);
+    border-left: 4px solid #2e7d32;
+    border-radius: 12px;
+    background: #fff;
+    color: #1f1f1f;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .22);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-12px);
+    transition: opacity .2s ease, transform .2s ease, visibility .2s;
+}
+
+.cart-toast.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+}
+
+.cart-toast__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #2e7d32;
+    color: #fff;
+    font-size: .8rem;
+}
+
+.cart-toast[data-level="warning"] { border-left-color: #b7791f; }
+.cart-toast[data-level="warning"] .cart-toast__icon { background: #b7791f; }
+.cart-toast[data-level="error"] { border-left-color: #b3261e; }
+.cart-toast[data-level="error"] .cart-toast__icon { background: #b3261e; }
+
+.cart-toast__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    font-size: .88rem;
+    line-height: 1.35;
+}
+
+.cart-toast__body strong {
+    font-size: .95rem;
+}
+
+.cart-toast__link,
+.cart-toast__link:hover {
+    align-self: flex-start;
+    margin-top: .45rem;
+    color: #1f1f1f;
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.cart-toast__close {
+    flex: 0 0 auto;
+    padding: 0 .2rem;
+    border: 0;
+    background: transparent;
+    color: #666;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cart-toast {
+        transition: none;
+    }
+}

@@ -76,6 +76,9 @@
             try { notificacionesNoLeidas = await NotificationsDbService.CountUnreadAsync(Context.Session.GetInt32("UserId") ?? 0); }
             catch (Microsoft.Data.SqlClient.SqlException) { }
         }
+        var articulosCarrito = CartSession.CountUnits(Context.Session);
+        var etiquetaCarrito = articulosCarrito switch { 0 => "Carrito", 1 => "Carrito: 1 artículo", _ => $"Carrito: {articulosCarrito} artículos" };
+        var contadorCarrito = articulosCarrito > 99 ? "99+" : articulosCarrito.ToString();
     }
 
     @* Encabezado en una sola franja negra: a la izquierda quién es la empresa (logo, nombre y datos),
@@ -101,6 +104,12 @@
                             <small><i class="fa fa-shield-alt" aria-hidden="true"></i>Compra segura y catálogo actualizado</small>
                         </div>
                     </div>
+
+                    @* En celular el carrito queda a la vista, sin abrir el menú. *@
+                    <a asp-controller="Cart" asp-action="Index" class="site-header__cart d-lg-none" data-cart-link aria-label="@etiquetaCarrito">
+                        <i class="fa fa-shopping-cart" aria-hidden="true"></i>
+                        <span class="site-header__badge" data-cart-count hidden="@(articulosCarrito == 0)">@contadorCarrito</span>
+                    </a>
 
                     <button type="button" class="navbar-toggler" data-toggle="collapse" data-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Abrir el menú">
                         <span class="navbar-toggler-icon"></span>
@@ -182,7 +191,7 @@
                             }
 
                             <a asp-controller="Home" asp-action="Shop" class="@NavClass(IsCurrent("Home", "Shop"))"><i class="fa fa-shopping-bag mr-1"></i>Tienda</a>
-                            <a asp-controller="Cart" asp-action="Index" class="@NavClass(IsCurrent("Cart"))"><i class="fa fa-shopping-cart mr-1"></i>Carrito</a>
+                            <a asp-controller="Cart" asp-action="Index" class="@NavClass(IsCurrent("Cart"))" data-cart-link aria-label="@etiquetaCarrito"><i class="fa fa-shopping-cart mr-1"></i>Carrito<span class="site-header__badge" data-cart-count hidden="@(articulosCarrito == 0)">@contadorCarrito</span></a>
 
                             @if (isClient)
                             {
@@ -419,6 +428,17 @@
     <i class="fa fa-angle-double-up" aria-hidden="true" style="color: #1F1F1F !important;"></i>
 </a>
 
+@* Confirmación al agregar al carrito: el cliente sigue en la misma página (cart.js). *@
+<div id="cartToast" class="cart-toast" role="status" aria-live="polite" data-count-url="@Url.Action("Count", "Cart")">
+    <span class="cart-toast__icon"><i data-cart-toast-icon class="fa fa-check" aria-hidden="true"></i></span>
+    <div class="cart-toast__body">
+        <strong data-cart-toast-title></strong>
+        <span data-cart-toast-message></span>
+        <a asp-controller="Cart" asp-action="Index" class="cart-toast__link">Ver carrito<i class="fa fa-arrow-right ml-1" aria-hidden="true"></i></a>
+    </div>
+    <button type="button" class="cart-toast__close" data-cart-toast-close aria-label="Cerrar el aviso"><i class="fa fa-times" aria-hidden="true"></i></button>
+</div>
+
 @* Chat *@
 @if (puedeUsarChat)
 {
@@ -468,6 +488,7 @@
     <script src="~/js/sprint3-modal.js" asp-append-version="true"></script>
     <script src="~/js/sprint4-admin.js" asp-append-version="true"></script>
     <script src="~/js/secure-offline-storage.js" asp-append-version="true"></script>
+    <script src="~/js/cart.js" asp-append-version="true"></script>
 
     <script>
         // Acordeón del menú de Administración:
