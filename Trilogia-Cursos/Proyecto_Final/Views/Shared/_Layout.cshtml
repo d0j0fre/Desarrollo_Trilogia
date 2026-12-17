@@ -3,6 +3,7 @@
 @inject AdminDbService AdminDbService
 @inject NotificationsDbService NotificationsDbService
 @inject NavigationMenuService MenuAccess
+@inject Microsoft.Extensions.Logging.ILogger<Proyecto_Final.Controllers.HomeController> LayoutLogger
 @{
     const string SiteBrandName = "Supermercado Mayoreo";
     const string SiteBrandSubtitle = "Licorera - Distribuidora";
@@ -69,7 +70,21 @@
             ? await MenuAccess.GetAdminPanelAsync(userRole)
             : Array.Empty<NavigationMenuSection>();
         var adminPanelLinks = adminPanel.Sum(area => area.Links.Count);
-        var categoriasLayout = await AdminDbService.GetStoreCategoriesAsync();
+        // Shop ya cargó las categorías; el menú no necesita consultar SQL otra vez.
+        IReadOnlyList<string> categoriasLayout = (ViewData.Model as Proyecto_Final.Models.Store.ShopViewModel)?.Categorias
+            ?? new List<string>();
+        if (ViewData.Model is not Proyecto_Final.Models.Store.ShopViewModel)
+        {
+            try
+            {
+                categoriasLayout = await AdminDbService.GetStoreCategoriesAsync(Context.RequestAborted);
+            }
+            catch (Microsoft.Data.SqlClient.SqlException exception) when (!Context.RequestAborted.IsCancellationRequested)
+            {
+                Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(LayoutLogger, exception,
+                    "No fue posible cargar las categorías del menú. Solicitud {TraceId}.", Context.TraceIdentifier);
+            }
+        }
         // BUG-08-01: campana de avisos del personal. Si la consulta falla, la página sigue.
         var notificacionesNoLeidas = 0;
         if (isLoggedIn && !isClient)

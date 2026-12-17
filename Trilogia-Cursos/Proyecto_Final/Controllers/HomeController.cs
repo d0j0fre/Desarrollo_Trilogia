@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.Data.SqlClient;
 using System.Diagnostics;
 using Proyecto_Final.Models;
 using Proyecto_Final.Models.Store;
@@ -56,8 +57,9 @@ namespace Proyecto_Final.Controllers
         [HttpGet]
         public async Task<IActionResult> Shop(string? categoria, string? buscar)
         {
-            var categorias = await _adminDbService.GetStoreCategoriesAsync();
-            var productos = await _adminDbService.GetStoreProductsAsync(categoria, buscar);
+            var cancellationToken = HttpContext.RequestAborted;
+            var categorias = await _adminDbService.GetStoreCategoriesAsync(cancellationToken);
+            var productos = await _adminDbService.GetStoreProductsAsync(categoria, buscar, cancellationToken);
 
             var model = new ShopViewModel
             {
@@ -70,11 +72,11 @@ namespace Proyecto_Final.Controllers
 
             try
             {
-                model.Combos = (await _combos.GetStoreCombosAsync(buscar, HttpContext.RequestAborted)).ToList();
+                model.Combos = (await _combos.GetStoreCombosAsync(buscar, cancellationToken)).ToList();
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
-                _logger.LogWarning(exception, "No fue posible cargar combos en la tienda.");
+                _logger.LogWarning(exception, "No fue posible cargar combos en la tienda. Solicitud {TraceId}.", HttpContext.TraceIdentifier);
             }
 
             return View(model);
@@ -213,11 +215,14 @@ namespace Proyecto_Final.Controllers
         // solicitud original; con [HttpGet] un fallo en un POST terminaba en HTTP 405.
         public IActionResult Error()
         {
-            Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
             var traceId = Activity.Current?.Id ?? HttpContext.TraceIdentifier;
-            var exception = HttpContext.Features.Get<IExceptionHandlerFeature>()?.Error;
-            _logger.LogError(exception, "Solicitud no controlada enviada al manejador global. Ruta {Path}. Solicitud {TraceId}.",
-                HttpContext.Request.Path, traceId);
+            var failure = HttpContext.Features.Get<IExceptionHandlerPathFeature>();
+            var exception = failure?.Error ?? HttpContext.Features.Get<IExceptionHandlerFeature>()?.Error;
+            Response.StatusCode = exception is SqlException { IsTransient: true }
+                ? StatusCodes.Status503ServiceUnavailable
+                : StatusCodes.Status500InternalServerError;
+            _logger.LogError(exception, "Solicitud no controlada. Ruta {Path}. Solicitud {TraceId}.",
+                failure?.Path ?? HttpContext.Request.Path.Value, traceId);
             return View(new ErrorViewModel { RequestId = traceId });
         }
     }
