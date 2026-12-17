@@ -90,10 +90,11 @@ public sealed class ControllerSurfaceAuditTests
     }
 
     [Fact]
-    public void GlobalErrorActionLogsTheExceptionAndReturns503()
+    public void GlobalErrorActionLogsTheExceptionAndDistinguishesTransientDatabaseFailures()
     {
         var source = File.ReadAllText(SourcePath("Controllers", "HomeController.cs"));
-        Assert.Contains("IExceptionHandlerFeature", source, StringComparison.Ordinal);
+        Assert.Contains("IExceptionHandlerPathFeature", source, StringComparison.Ordinal);
+        Assert.Contains("StatusCodes.Status500InternalServerError", source, StringComparison.Ordinal);
         Assert.Contains("StatusCodes.Status503ServiceUnavailable", source, StringComparison.Ordinal);
         Assert.Contains("TraceId", source, StringComparison.Ordinal);
     }

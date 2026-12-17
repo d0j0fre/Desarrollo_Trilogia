@@ -1085,16 +1085,16 @@ namespace Proyecto_Final.Services
             }
         }
 
-        public async Task<List<string>> GetStoreCategoriesAsync()
+        public async Task<List<string>> GetStoreCategoriesAsync(CancellationToken cancellationToken = default)
         {
             var categorias = new List<string>();
             await using var connection = new SqlConnection(_connectionString);
             await using var command = new SqlCommand("dbo.sp_Store_GetCategories", connection);
             command.CommandType = CommandType.StoredProcedure;
-            await connection.OpenAsync();
-            await using var reader = await command.ExecuteReaderAsync();
+            await connection.OpenAsync(cancellationToken);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
-            while (await reader.ReadAsync())
+            while (await reader.ReadAsync(cancellationToken))
             {
                 if (!reader.IsDBNull(0))
                 {
@@ -1108,7 +1108,7 @@ namespace Proyecto_Final.Services
             return categorias;
         }
 
-        public async Task<List<StoreProductViewModel>> GetStoreProductsAsync(string? categoria, string? buscar)
+        public async Task<List<StoreProductViewModel>> GetStoreProductsAsync(string? categoria, string? buscar, CancellationToken cancellationToken = default)
         {
             var productos = new List<StoreProductViewModel>();
             await using var connection = new SqlConnection(_connectionString);
@@ -1116,9 +1116,9 @@ namespace Proyecto_Final.Services
             command.CommandType = CommandType.StoredProcedure;
             command.Parameters.Add("@Categoria", SqlDbType.NVarChar, 100).Value = string.IsNullOrWhiteSpace(categoria) ? DBNull.Value : categoria.Trim();
             command.Parameters.Add("@Buscar", SqlDbType.NVarChar, 200).Value = string.IsNullOrWhiteSpace(buscar) ? DBNull.Value : buscar.Trim();
-            await connection.OpenAsync();
-            await using var reader = await command.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
+            await connection.OpenAsync(cancellationToken);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
             {
                 productos.Add(new StoreProductViewModel
                 {
