@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.Data.SqlClient;
 using System.Diagnostics;
 using Proyecto_Final.Models;
 using Proyecto_Final.Models.Store;
@@ -218,7 +217,7 @@ namespace Proyecto_Final.Controllers
             var traceId = Activity.Current?.Id ?? HttpContext.TraceIdentifier;
             var failure = HttpContext.Features.Get<IExceptionHandlerPathFeature>();
             var exception = failure?.Error ?? HttpContext.Features.Get<IExceptionHandlerFeature>()?.Error;
-            Response.StatusCode = exception is SqlException { IsTransient: true }
+            Response.StatusCode = TransientDatabaseFailures.IsTransient(exception)
                 ? StatusCodes.Status503ServiceUnavailable
                 : StatusCodes.Status500InternalServerError;
             _logger.LogError(exception, "Solicitud no controlada. Ruta {Path}. Solicitud {TraceId}.",
