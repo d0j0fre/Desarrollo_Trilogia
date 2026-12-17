@@ -8,7 +8,13 @@ using System.Threading.RateLimiting;
 var builder = WebApplication.CreateBuilder(args);
 
 // MVC
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    // POST-qa2-09 / POST-qa3-R3-02: mensajes de enlace de datos en español (antes "The value '' is invalid.").
+    Proyecto_Final.Services.SpanishModelBindingMessages.Apply(options);
+    // POST-qa3-R3-04: mensajes de validación por defecto en español (atributos sin ErrorMessage propio).
+    options.ModelMetadataDetailsProviders.Add(new Proyecto_Final.Services.SpanishValidationMetadataProvider());
+});
 // Sube el límite de campos de formulario: la orden de compra envía 8 campos por producto del catálogo
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
 {
@@ -174,6 +180,7 @@ builder.Services.AddScoped<ReportsDbService>();
 builder.Services.AddScoped<WarehouseDbService>();
 builder.Services.AddScoped<ClientAccountDbService>(); // BUG-06-03 / BUG-12-01: estado de cuenta del cliente
 builder.Services.AddScoped<FleetDbService>();
+builder.Services.AddScoped<IFleetAlertNotifier, FleetAlertNotifier>();
 builder.Services.AddScoped<PromotionsDbService>();
 builder.Services.AddScoped<ReclamosDbService>();
 builder.Services.AddScoped<NotificationsDbService>();
@@ -190,10 +197,16 @@ builder.Services.AddScoped<IDocumentManagementDbService, DocumentManagementDbSer
 builder.Services.AddScoped<IDocumentAlertService, DocumentAlertService>();
 builder.Services.AddScoped<IDocumentAlertEmailSender, SmtpDocumentAlertEmailSender>();
 builder.Services.AddHostedService<DocumentAlertDailyWorker>();
+builder.Services.AddHostedService<InvoiceOverdueDailyWorker>();
 builder.Services.AddScoped<AssistantService>();
 builder.Services.AddScoped<IChatDbService, ChatDbService>();
 builder.Services.AddScoped<IChatAuthorizationService, ChatAuthorizationService>();
-builder.Services.AddSingleton<IEvidenceStorageService, FileEvidenceStorageService>();
+// Evidencia de entrega: en la base si EvidenceStorage:Provider = Database (Azure, donde el sitio
+// y la API no comparten disco); si no, en la carpeta EvidenceStorage:RootPath.
+if (DatabaseEvidenceStorageService.IsSelected(builder.Configuration))
+    builder.Services.AddSingleton<IEvidenceStorageService, DatabaseEvidenceStorageService>();
+else
+    builder.Services.AddSingleton<IEvidenceStorageService, FileEvidenceStorageService>();
 builder.Services.AddSingleton<IPrivateFileStorageService, PrivateFileStorageService>();
 builder.Services.AddSingleton<IProductImageStorageService, ProductImageStorageService>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -211,6 +224,9 @@ builder.Services.AddHttpClient<AccountApiService>(client =>
 });
 
 var app = builder.Build();
+
+// Reloj de Costa Rica: averigua si el reloj de la base (GETDATE/SYSDATETIME) es UTC (Azure) o local.
+await CostaRicaClock.ConfigureAsync(app.Configuration);
 
 // Valida la ruta y crea la estructura privada al iniciar, no en la primera carga.
 _ = app.Services.GetRequiredService<IPrivateFileStorageService>();

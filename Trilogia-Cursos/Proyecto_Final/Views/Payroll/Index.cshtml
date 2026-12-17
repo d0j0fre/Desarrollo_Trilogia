@@ -215,7 +215,7 @@
         else
         {
             <div class="table-responsive">
-                <table class="table table-hover mb-0">
+                <table data-paginar class="table table-hover mb-0">
                     <thead><tr><th scope="col">Código</th><th scope="col">Nombre</th><th scope="col">Tipo</th><th scope="col">Cálculo</th><th scope="col">Valor</th><th scope="col">Tope</th><th scope="col">Vigencia</th><th scope="col">Fuente</th></tr></thead>
                     <tbody>
                     @foreach (var item in rules)
@@ -247,7 +247,7 @@
         else
         {
             <div class="table-responsive">
-                <table class="table table-hover mb-0">
+                <table data-paginar class="table table-hover mb-0">
                     <thead><tr><th scope="col">Período</th><th scope="col">Empleado</th><th scope="col">Bruto</th><th scope="col">Deducciones</th><th scope="col">Neto</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
                     <tbody>
                     @foreach (var item in calculations)

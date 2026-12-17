@@ -20,6 +20,15 @@ namespace Proyecto_Final.Controllers
         public async Task<IActionResult> Index()
         {
             var model = await _adminDbService.GetSalesReportAsync();
+
+            // M-07 (0336): una factura a crédito con saldo ₡0 se muestra «Pagada» (solo en pantalla).
+            var logger = HttpContext.RequestServices.GetRequiredService<ILogger<BillingController>>();
+            var saldos = (await _adminDbService.TryGetInvoiceBalancesAsync(null, null, logger)).ToDictionary(s => s.FacturaId);
+            foreach (var factura in model.Facturas)
+            {
+                factura.Pagada = saldos.TryGetValue(factura.FacturaId, out var saldo) && saldo.Pagada;
+            }
+
             return View(model);
         }
 
@@ -37,6 +46,15 @@ namespace Proyecto_Final.Controllers
             factura.Telefono = await _adminDbService.GetInvoiceClientPhoneAsync(id);
             factura.WhatsAppUrl = WhatsAppReceiptLink.BuildUrl(factura.Telefono, factura.NumeroFactura, factura.FechaFactura, factura.Total);
             ViewBag.FacturaRecienGenerada = Equals(TempData["FacturaRecienGenerada"], id);
+
+            // POST-qa2-03 (CU-093-04): «Vencida» se calcula con el crédito del cliente; Facturas.Estado no cambia.
+            var logger = HttpContext.RequestServices.GetRequiredService<ILogger<BillingController>>();
+            var vencidas = await _adminDbService.TryGetOverdueInvoicesAsync(null, logger);
+            ViewBag.FacturaVencida = vencidas.FirstOrDefault(v => v.FacturaId == id);
+
+            // M-07 (0336): con saldo ₡0 la factura se muestra «Pagada»; Facturas.Estado no cambia.
+            var saldos = await _adminDbService.TryGetInvoiceBalancesAsync(null, id, logger);
+            factura.Pagada = saldos.Any(s => s.FacturaId == id && s.Pagada);
 
             return View(factura);
         }
@@ -66,8 +84,17 @@ namespace Proyecto_Final.Controllers
 
                 TempData["SuccessMessage"] = $"Factura {result.NumeroFactura} generada correctamente.";
                 TempData["FacturaRecienGenerada"] = result.FacturaId;
-                await EnviarComprobantePorCorreoAsync(result.FacturaId);
+                if (await EnviarComprobantePorCorreoAsync(result.FacturaId))
+                {
+                    TempData["SuccessMessage"] = $"Factura {result.NumeroFactura} generada correctamente. Se envió el comprobante al correo del cliente.";
+                }
                 return RedirectToAction(nameof(Detail), new { id = result.FacturaId });
+            }
+            catch (Exception ex) when (BusinessErrors.IsMissingIdentification(ex))
+            {
+                // POST-qa2-02 (CU-091-03): sin identificación del cliente no se factura.
+                TempData["ErrorMessage"] = BusinessErrors.MissingIdentificationMessage;
+                return RedirectToAction("Detail", "OrdersAdmin", new { id = pedidoId });
             }
             catch (Exception)
             {
@@ -98,6 +125,7 @@ namespace Proyecto_Final.Controllers
                 var factura = await _adminDbService.GetInvoiceDetailAsync(facturaId);
                 if (factura == null || string.IsNullOrWhiteSpace(factura.Correo))
                 {
+                    TempData["ErrorMessage"] = "La factura se generó correctamente, pero el cliente no tiene un correo registrado para enviarle el comprobante.";
                     return false;
                 }
 

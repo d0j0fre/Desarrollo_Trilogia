@@ -44,7 +44,7 @@ public sealed class NavigationMenuTests
         { "Empleado", "Inventario/Inventario|Inventario/Movimientos|Ventas y Pedidos/Pedidos|Ventas y Pedidos/Facturación|Reportes y Gerencia/Dashboard|Clientes/Consultas" },
         { "Vendedor", "" },
         { "Gerente", "Inventario/Inventario|Inventario/Movimientos|Inventario/Devoluciones|Inventario/Cuarentena|Inventario/Activos"
-            + "|Ventas y Pedidos/Pedidos|Ventas y Pedidos/Promociones"
+            + "|Ventas y Pedidos/Pedidos|Ventas y Pedidos/Pedidos retenidos|Ventas y Pedidos/Promociones"
             + "|Logística y Flota/Rutas y Entregas|Logística y Flota/Tablero de entregas|Logística y Flota/Vehículos|Logística y Flota/Mantenimiento"
             + "|Logística y Flota/Alertas de flota|Logística y Flota/Comodatos|Logística y Flota/Rentabilidad de comodatos"
             + "|Finanzas/Liquidación de cobros|Finanzas/Presupuestos anuales|Finanzas/Gastos operativos|Finanzas/Presupuesto vs. real|Finanzas/Ingresos y Egresos"
@@ -70,7 +70,39 @@ public sealed class NavigationMenuTests
 
         var panel = await service.GetAdminPanelAsync(role);
 
-        var visible = panel.SelectMany(s => s.Links.Select(l => $"{s.Label}/{l.Label}"));
+        var visible = panel.Where(s => !NavigationMenu.IsStaffSection(s)).SelectMany(s => s.Links.Select(l => $"{s.Label}/{l.Label}"));
+        Assert.Equal(expected, string.Join("|", visible));
+    }
+
+    private const string Personal = "Mi espacio/Mi portal|Mi espacio/Mis jornadas|Mi espacio/Mis boletas";
+
+    /// <summary>Lo que antes eran botones sueltos de la barra, ahora en «Mi espacio» y «Herramientas», por puesto.</summary>
+    public static TheoryData<string, string> ExpectedStaffSections => new()
+    {
+        { "Empleado", Personal + "|Herramientas/Venta móvil|Herramientas/Asistente|Herramientas/Aplicación móvil" },
+        { "Vendedor", Personal + "|Mi espacio/Mi meta|Herramientas/Venta móvil|Herramientas/Asistente|Herramientas/Aplicación móvil" },
+        { "Gerente", Personal + "|Herramientas/Asistente|Herramientas/Aplicación móvil" },
+        { "Chofer", Personal + "|Mi espacio/Mis entregas|Herramientas/Asistente|Herramientas/Aplicación móvil" },
+        { "Bodeguero", Personal + "|Herramientas/Asistente|Herramientas/Aplicación móvil" },
+        { "Supervisor", Personal + "|Herramientas/Aplicación móvil" },
+        { "Cajero", Personal + "|Herramientas/Aplicación móvil" },
+        { "Facturador", Personal + "|Herramientas/Aplicación móvil" },
+        { "Crédito y Cobro", Personal + "|Herramientas/Aplicación móvil" },
+        { "Compras", Personal + "|Herramientas/Aplicación móvil" },
+        { "Soporte", Personal + "|Herramientas/Aplicación móvil" },
+        { "Auditor Interno", Personal + "|Herramientas/Aplicación móvil" },
+        { "Cliente", "" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ExpectedStaffSections))]
+    public async Task LoPersonalYLasHerramientasLasVeCadaPuestoSegunSuPantalla(string role, string expected)
+    {
+        var service = new NavigationMenuService(new FakePermissions(Profiles[role]));
+
+        var panel = await service.GetAdminPanelAsync(role);
+
+        var visible = panel.Where(NavigationMenu.IsStaffSection).SelectMany(s => s.Links.Select(l => $"{s.Label}/{l.Label}"));
         Assert.Equal(expected, string.Join("|", visible));
     }
 
@@ -96,8 +128,10 @@ public sealed class NavigationMenuTests
         var panel = await service.GetAdminPanelAsync("Administrador");
 
         Assert.Equal(NavigationMenu.AdminPanel.Select(s => s.Label), panel.Select(s => s.Label));
-        Assert.Equal(NavigationMenu.AdminPanel.Sum(s => s.Links.Count), panel.Sum(s => s.Links.Count));
-        Assert.Equal(51, panel.Sum(s => s.Links.Count));
+        // Todo menos «Mi meta», que es una pantalla exclusiva del Vendedor.
+        var missing = NavigationMenu.AdminPanel.SelectMany(s => s.Links).Except(panel.SelectMany(s => s.Links));
+        Assert.Equal(["MyGoal/Index"], missing.Select(l => $"{l.Controller}/{l.Action}"));
+        Assert.Equal(58, panel.Sum(s => s.Links.Count));
     }
 
     [Fact]
@@ -138,11 +172,15 @@ public sealed class NavigationMenuTests
     [Fact]
     public void TodasLasOpcionesDelPanelLlevanAUnaPantallaProtegidaExistente()
     {
-        foreach (var link in NavigationMenu.AdminPanel.SelectMany(s => s.Links))
+        foreach (var section in NavigationMenu.AdminPanel)
         {
-            var access = NavigationMenu.GetScreenAccess(link.Controller, link.Action);
-            Assert.True(access.Permissions.Count > 0 || NavigationMenu.IsPanelOnlyForAdministrator(link),
-                $"{link.Controller}.{link.Action} no exige permiso administrativo.");
+            foreach (var link in section.Links)
+            {
+                var access = NavigationMenu.GetScreenAccess(link.Controller, link.Action);
+                // «Mi espacio» y «Herramientas» son del personal: piden sesión o un rol, no un permiso administrativo.
+                Assert.True(access.Permissions.Count > 0 || (NavigationMenu.IsStaffSection(section) && RequiresSession(link.Controller)),
+                    $"{link.Controller}.{link.Action} no exige permiso administrativo.");
+            }
         }
     }
 
@@ -154,7 +192,6 @@ public sealed class NavigationMenuTests
             @"MenuAccess\.CanOpenAsync\(userRole, ""(\w+)"", ""(\w+)""\)\)\s*\{\s*<a asp-controller=""(\w+)"" asp-action=""(\w+)""");
 
         Assert.Equal(Regex.Matches(layout, @"MenuAccess\.CanOpenAsync\(").Count, checks.Count);
-        Assert.True(checks.Count >= 8);
         foreach (Match check in checks)
         {
             Assert.Equal(check.Groups[1].Value, check.Groups[3].Value);
@@ -167,6 +204,70 @@ public sealed class NavigationMenuTests
         Assert.DoesNotContain("isPurchasing", layout, StringComparison.Ordinal);
         Assert.DoesNotContain("isSupervisor", layout, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void LaBarraPrincipalSoloTieneLoGeneralYLoDemasVaEnElPanel()
+    {
+        var layout = MobileCorreccionesTests.Read("Proyecto_Final", "Views", "Shared", "_Layout.cshtml");
+        var panel = NavigationMenu.AdminPanel.SelectMany(s => s.Links).Select(l => $"{l.Controller}/{l.Action}").ToHashSet();
+
+        // Los accesos sueltos (con fondo vino) salieron de la barra y quedaron dentro de «Administración».
+        Assert.DoesNotContain("nav-highlight", layout, StringComparison.Ordinal);
+        foreach (var screen in new[] { "EmployeePortal/Index", "MyAttendance/Index", "MyPaySlips/Index", "MyGoal/Index", "DriverDeliveries/Index",
+                     "SellerOrders/Index", "Assistant/Index", "MobileApp/Index", "ManagerOrders/Index" })
+        {
+            var controller = screen.Split('/')[0];
+            Assert.DoesNotContain($"asp-controller=\"{controller}\"", layout, StringComparison.Ordinal);
+            Assert.Contains(screen, panel);
+        }
+
+        // Todos los botones de la barra comparten el mismo estilo; los desplegables llevan su flecha.
+        var bar = layout[layout.IndexOf("main-nav-2027", StringComparison.Ordinal)..];
+        bar = bar[..bar.IndexOf("</nav>", StringComparison.Ordinal)];
+        var navLinks = Regex.Matches(bar, @"class=""[^""]*nav-link[^""]*""|class=""@NavClass\(");
+        Assert.True(navLinks.Count >= 7);
+        Assert.All(navLinks.Cast<Match>().Where(m => m.Value.Contains("nav-link")), m => Assert.Contains("nav-btn", m.Value, StringComparison.Ordinal));
+        Assert.Equal(Regex.Matches(bar, @"nav-btn--menu dropdown-toggle").Count, Regex.Matches(bar, @"nav-btn__caret").Count);
+    }
+
+    [Fact]
+    public void ElEncabezadoEsUnaSolaFranjaYLasCategoriasSeFiltranDesdeLaTienda()
+    {
+        var layout = MobileCorreccionesTests.Read("Proyecto_Final", "Views", "Shared", "_Layout.cshtml");
+        var tienda = MobileCorreccionesTests.Read("Proyecto_Final", "wwwroot", "css", "sprint3-storefront-polish.css");
+
+        // Ya no hay franja superior aparte ni botón «Categorías» junto al logo.
+        Assert.DoesNotContain("class=\"container-fluid topbar\"", layout, StringComparison.Ordinal);
+        Assert.DoesNotContain("header-categories-button", layout, StringComparison.Ordinal);
+        Assert.Equal(1, Regex.Matches(layout, @"modern-nav-shell site-header\b").Count);
+
+        // Datos de la empresa junto al logo; avisos fuera del recuadro de la cuenta, que conserva el cierre de sesión.
+        var header = layout[layout.IndexOf("site-header__identity", StringComparison.Ordinal)..layout.IndexOf("<main role=\"main\">", StringComparison.Ordinal)];
+        Assert.Contains("San José, Costa Rica", header, StringComparison.Ordinal);
+        var bell = header.IndexOf("asp-controller=\"Notifications\"", StringComparison.Ordinal);
+        var panel = header.IndexOf("<div class=\"user-panel\">", StringComparison.Ordinal);
+        Assert.True(bell > 0 && panel > bell);
+        Assert.Contains("asp-action=\"Logout\"", header[panel..], StringComparison.Ordinal);
+
+        // La lista de categorías de la Tienda se desplaza por dentro si no cabe en la pantalla.
+        Assert.Matches(@"\.s3-shop-filter-list \{[^}]*overflow-y: auto", tienda);
+        Assert.Matches(@"\.s3-shop-sidebar \{[^}]*max-height: calc\(100vh", tienda);
+    }
+
+    [Fact]
+    public async Task ElClienteNoTienePanelAunqueAlgunasPantallasSoloPidanSesion()
+    {
+        var service = new NavigationMenuService(new FakePermissions(""));
+
+        Assert.Empty(await service.GetAdminPanelAsync("Cliente"));
+        Assert.Empty(await service.GetAdminPanelAsync(null));
+    }
+
+    private static bool RequiresSession(string controller) =>
+        typeof(NavigationMenu).Assembly.GetTypes()
+            .Single(t => t.Name == controller + "Controller")
+            .GetCustomAttributes(true)
+            .Any(a => a is Proyecto_Final.Filters.SessionAuthorizeAttribute or Proyecto_Final.Filters.AdminAuthorizeAttribute);
 
     /// <summary>Imita AdminDbService: código exacto, o módulo por nombre del módulo o prefijo del código.</summary>
     private sealed class FakePermissions(string granted) : IRolePermissionService

@@ -14,19 +14,33 @@ namespace Proyecto_Final.Controllers
         private readonly EmailService _emailService;
         private readonly IComboDbService _combos;
         private readonly ILogger<HomeController> _logger;
+        private readonly IConfiguration? _configuration;
 
         public HomeController(
             AdminDbService adminDbService,
             StoreDbService storeDbService,
             EmailService emailService,
             IComboDbService combos,
-            ILogger<HomeController> logger)
+            ILogger<HomeController> logger,
+            IConfiguration? configuration = null)
         {
             _adminDbService = adminDbService;
             _storeDbService = storeDbService;
             _emailService = emailService;
             _combos = combos;
             _logger = logger;
+            _configuration = configuration;
+        }
+
+        // Buzón interno que recibe el aviso de cada consulta del formulario de contacto. Antes era una
+        // dirección personal fija en el código; ahora se configura (ConfiguracionCorreo:DestinatarioConsultas)
+        // y, si falta, se usa la propia cuenta remitente del sistema.
+        private string? InternalInquiryRecipient()
+        {
+            var configurado = _configuration?["ConfiguracionCorreo:DestinatarioConsultas"];
+            if (!string.IsNullOrWhiteSpace(configurado)) return configurado.Trim();
+            var remitente = _configuration?["ConfiguracionCorreo:Remitente"];
+            return string.IsNullOrWhiteSpace(remitente) ? null : remitente.Trim();
         }
 
         [HttpGet]
@@ -42,8 +56,9 @@ namespace Proyecto_Final.Controllers
         [HttpGet]
         public async Task<IActionResult> Shop(string? categoria, string? buscar)
         {
-            var categorias = await _adminDbService.GetStoreCategoriesAsync();
-            var productos = await _adminDbService.GetStoreProductsAsync(categoria, buscar);
+            var cancellationToken = HttpContext.RequestAborted;
+            var categorias = await _adminDbService.GetStoreCategoriesAsync(cancellationToken);
+            var productos = await _adminDbService.GetStoreProductsAsync(categoria, buscar, cancellationToken);
 
             var model = new ShopViewModel
             {
@@ -56,11 +71,11 @@ namespace Proyecto_Final.Controllers
 
             try
             {
-                model.Combos = (await _combos.GetStoreCombosAsync(buscar, HttpContext.RequestAborted)).ToList();
+                model.Combos = (await _combos.GetStoreCombosAsync(buscar, cancellationToken)).ToList();
             }
-            catch (Exception exception)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
-                _logger.LogWarning(exception, "No fue posible cargar combos en la tienda.");
+                _logger.LogWarning(exception, "No fue posible cargar combos en la tienda. Solicitud {TraceId}.", HttpContext.TraceIdentifier);
             }
 
             return View(model);
@@ -82,8 +97,22 @@ namespace Proyecto_Final.Controllers
                 _logger.LogWarning(exception, "No fue posible cargar el combo {ComboId} en tienda.", id);
             }
 
-            TempData["ErrorMessage"] = "El combo solicitado no está disponible.";
+            TempData["ErrorMessage"] = await ExplicarComboNoDisponibleAsync(id, cancellationToken);
             return RedirectToAction(nameof(Shop));
+        }
+
+        // M-05: dice qué producto del combo no alcanza; si no se puede averiguar, el mensaje genérico.
+        private async Task<string> ExplicarComboNoDisponibleAsync(int comboId, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return ComboAvailability.Explain(await _combos.GetDetailAsync(comboId, cancellationToken));
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(exception, "No fue posible explicar por qué el combo {ComboId} no está disponible.", comboId);
+                return ComboAvailability.GenericMessage;
+            }
         }
 
         [HttpGet]
@@ -153,10 +182,11 @@ namespace Proyecto_Final.Controllers
 
                 try
                 {
-                    _emailService.SendEmail(
-                        "p13972127@gmail.com",
-                        asunto,
-                        contenido);
+                    var interno = InternalInquiryRecipient();
+                    if (interno is not null)
+                    {
+                        _emailService.SendEmail(interno, asunto, contenido);
+                    }
                 }
                 catch (Exception exception)
                 {
@@ -184,11 +214,14 @@ namespace Proyecto_Final.Controllers
         // solicitud original; con [HttpGet] un fallo en un POST terminaba en HTTP 405.
         public IActionResult Error()
         {
-            Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
             var traceId = Activity.Current?.Id ?? HttpContext.TraceIdentifier;
-            var exception = HttpContext.Features.Get<IExceptionHandlerFeature>()?.Error;
-            _logger.LogError(exception, "Solicitud no controlada enviada al manejador global. Ruta {Path}. Solicitud {TraceId}.",
-                HttpContext.Request.Path, traceId);
+            var failure = HttpContext.Features.Get<IExceptionHandlerPathFeature>();
+            var exception = failure?.Error ?? HttpContext.Features.Get<IExceptionHandlerFeature>()?.Error;
+            Response.StatusCode = TransientDatabaseFailures.IsTransient(exception)
+                ? StatusCodes.Status503ServiceUnavailable
+                : StatusCodes.Status500InternalServerError;
+            _logger.LogError(exception, "Solicitud no controlada. Ruta {Path}. Solicitud {TraceId}.",
+                failure?.Path ?? HttpContext.Request.Path.Value, traceId);
             return View(new ErrorViewModel { RequestId = traceId });
         }
     }

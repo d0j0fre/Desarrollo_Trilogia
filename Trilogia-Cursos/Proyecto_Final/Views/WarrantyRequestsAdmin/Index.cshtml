@@ -20,7 +20,7 @@
             else
             {
                 <div class="table-responsive">
-                    <table class="table table-hover">
+                    <table data-paginar class="table table-hover">
                         <thead class="thead-light">
                             <tr><th>#</th><th>Pedido / producto</th><th>Cliente</th><th>Solicitud</th><th>Estado</th><th>Gestión</th></tr>
                         </thead>
@@ -64,7 +64,7 @@
                                                 <option value="Rechazada">Rechazada</option>
                                             </select>
                                             <textarea name="resolucion" class="form-control form-control-sm mb-2" maxlength="1000" rows="2" placeholder="Resolución obligatoria al cerrar"></textarea>
-                                            <button type="submit" class="btn btn-sm btn-ds-edit">Actualizar</button>
+                                            <button type="submit" class="btn btn-sm btn-ds-action">Actualizar</button>
                                         </form>
                                     }
                                     else

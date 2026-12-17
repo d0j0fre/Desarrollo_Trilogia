@@ -34,8 +34,8 @@ namespace Proyecto_Final.Services
                     Tipo = reader.GetString(2),
                     SegmentoCliente = reader.GetString(3),
                     Estado = reader.GetString(4),
-                    FechaInicio = reader.GetDateTime(5),
-                    FechaFin = reader.GetDateTime(6),
+                    FechaInicio = reader.GetDateTimeCR(5),
+                    FechaFin = reader.GetDateTimeCR(6),
                     CantidadMinima = reader.GetInt32(7),
                     PorcentajeDescuento = reader.IsDBNull(8) ? null : reader.GetDecimal(8),
                     CantidadRegalo = reader.IsDBNull(9) ? null : reader.GetInt32(9),
@@ -71,8 +71,9 @@ namespace Proyecto_Final.Services
                     ProductoRegaloId = reader.IsDBNull(7) ? null : reader.GetInt32(7),
                     CantidadRegalo = reader.IsDBNull(8) ? null : reader.GetInt32(8),
                     SegmentoCliente = reader.GetString(9),
-                    FechaInicio = reader.GetDateTime(10),
-                    FechaFin = reader.GetDateTime(11),
+                    FechaInicio = reader.GetDateTimeCR(10),
+                    FechaFin = reader.GetDateTimeCR(11),
+                    Estado = reader.GetString(12),
                     Prioridad = reader.GetInt32(13),
                     LimiteUnidades = reader.FieldCount > 14 && !reader.IsDBNull(14) ? reader.GetInt32(14) : null,
                     UnidadesConsumidas = reader.FieldCount > 15 && !reader.IsDBNull(15) ? reader.GetInt32(15) : 0
@@ -108,7 +109,7 @@ namespace Proyecto_Final.Services
             command.Parameters.Add("@Nombre", SqlDbType.NVarChar, 150).Value = model.Nombre.Trim();
             command.Parameters.Add("@Descripcion", SqlDbType.NVarChar, 300).Value = string.IsNullOrWhiteSpace(model.Descripcion) ? DBNull.Value : model.Descripcion.Trim();
             command.Parameters.Add("@Tipo", SqlDbType.NVarChar, 25).Value = model.Tipo;
-            command.Parameters.Add("@ProductoId", SqlDbType.Int).Value = model.ProductoId;
+            command.Parameters.Add("@ProductoId", SqlDbType.Int).Value = model.ProductoId ?? 0;
             command.Parameters.Add("@CantidadMinima", SqlDbType.Int).Value = model.CantidadMinima;
             command.Parameters.Add("@PorcentajeDescuento", SqlDbType.Decimal).Value = model.PorcentajeDescuento.HasValue ? model.PorcentajeDescuento.Value : DBNull.Value;
             command.Parameters["@PorcentajeDescuento"].Precision = 5;

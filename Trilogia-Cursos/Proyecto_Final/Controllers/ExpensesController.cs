@@ -28,7 +28,7 @@ public sealed class ExpensesController : Controller
             Filter = filter, Expenses = result.Page, Departments = options.Departments, Categories = options.Categories,
             RegisteredTotal = result.Registered, ApprovedTotal = result.Approved, PaidTotal = result.Paid,
             PendingTotal = result.Pending, AvailableBudget = result.Available,
-            NewExpense = new() { ExpenseDate = DateTime.Today, OperationToken = Guid.NewGuid() }
+            NewExpense = new() { ExpenseDate = CostaRicaClock.Today, OperationToken = Guid.NewGuid() }
         });
     }
 
@@ -69,7 +69,7 @@ public sealed class ExpensesController : Controller
         await LoadOptionsAsync();
         return View(new OperatingExpenseFormViewModel
         {
-            ExpenseDate = DateTime.Today,
+            ExpenseDate = CostaRicaClock.Today,
             OperationToken = Guid.NewGuid()
         });
     }
@@ -228,7 +228,7 @@ public sealed class ExpensesController : Controller
 
     private void ValidateExpense(OperatingExpenseFormViewModel model)
     {
-        var businessDate = DocumentExpirationPolicy.BusinessDate(DateTimeOffset.UtcNow);
+        var businessDate = CostaRicaClock.Today;
         if (!ExpenseRules.IsValidDate(model.ExpenseDate, businessDate)) ModelState.AddModelError(nameof(model.ExpenseDate), "La fecha no puede ser futura ni tener más de dos años.");
         if (model.OperationToken == Guid.Empty) ModelState.AddModelError(nameof(model.OperationToken), "El token de operación no es válido.");
     }
@@ -244,7 +244,10 @@ public sealed class ExpensesController : Controller
     {
         if (exception is SqlException sql && sql.Number >= 50000) _logger.LogWarning(exception, "Regla de negocio al {Operation}.", operation);
         else _logger.LogError(exception, "Error al {Operation}.", operation);
-        TempData["ErrorMessage"] = $"No fue posible {operation}.";
+        // M-06: la segregación de funciones (aprobar lo propio) se explica; el resto sigue la regla de POST-qa3-R3-05.
+        if (FinanceApprovalMessages.TrySegregation(exception, out var segregacion)) TempData["ErrorMessage"] = segregacion;
+        // POST-qa3-R3-05: una regla de negocio de la base trae su propio texto en espanol (por ejemplo "Ya existe un presupuesto activo para el departamento y año."); se muestra en vez del aviso generico.
+        else TempData["ErrorMessage"] = exception is SqlException { Number: >= 50000 } rule && !string.IsNullOrWhiteSpace(rule.Message) ? rule.Message : $"No fue posible {operation}.";
     }
 
     private ViewResult InvalidExpenseForm(OperatingExpenseFormViewModel model)

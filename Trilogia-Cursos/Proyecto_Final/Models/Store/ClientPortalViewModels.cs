@@ -51,6 +51,10 @@ namespace Proyecto_Final.Models.Store
         public string Estado { get; set; } = string.Empty;
         public string? TipoEntrega { get; set; }
         public string? DireccionEntrega { get; set; }
+        /// <summary>Suma de las líneas, sin IVA (0330).</summary>
+        public decimal Subtotal { get; set; }
+        public decimal Impuesto { get; set; }
+        /// <summary>Total con IVA: el mismo que cobra la factura.</summary>
         public decimal Total { get; set; }
         public string? Observaciones { get; set; }
         public bool HasInvoice { get; set; }
@@ -81,6 +85,10 @@ namespace Proyecto_Final.Models.Store
         public decimal Impuesto { get; set; }
         public decimal Total { get; set; }
         public string Estado { get; set; } = string.Empty;
+
+        /// <summary>M-07: solo pantalla. Factura a crédito con saldo ₡0; Estado guardado no cambia.</summary>
+        public bool Pagada { get; set; }
+        public string EstadoVisible => Proyecto_Final.Services.InvoiceDisplayStatus.Visible(Estado, Pagada);
         public List<ClientPortalInvoiceLineViewModel> Lineas { get; set; } = new();
     }
 
@@ -98,7 +106,7 @@ namespace Proyecto_Final.Models.Store
         public ClientPortalSummaryViewModel Cliente { get; set; } = new();
         public ClientPortalCreditSummaryViewModel? Credito { get; set; }
         public List<ClientPortalOrderListItemViewModel> Pedidos { get; set; } = new();
-        public DateTime FechaGeneracion { get; set; } = DateTime.Now;
+        public DateTime FechaGeneracion { get; set; } = CostaRicaClock.Now;
         // BUG-12-01 · CU-123-02: saldo, facturas y pagos (sp_Cliente_EstadoCuenta, el mismo saldo de Créditos).
         public Proyecto_Final.Models.Admin.ClientAccountStatementViewModel? Cuenta { get; set; }
     }

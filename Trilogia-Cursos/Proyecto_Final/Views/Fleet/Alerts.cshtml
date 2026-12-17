@@ -25,7 +25,12 @@
                     <label class="mr-2 mb-2">Avisar con</label>
                     <input type="number" name="diasAviso" value="@Model.DiasAviso" min="1" max="180" class="form-control mr-2 mb-2" style="width:90px" />
                     <span class="mr-2 mb-2">días de anticipación</span>
-                    <button type="submit" class="btn btn-ds-edit mb-2"><i class="fa fa-sync mr-2"></i>Actualizar</button>
+                    <button type="submit" class="btn btn-ds-search mb-2"><i class="fa fa-sync mr-2"></i>Actualizar</button>
+                </form>
+                <form asp-action="NotifyByEmail" method="post" class="form-inline mt-1">
+                    <input type="hidden" name="diasAviso" value="@Model.DiasAviso" />
+                    <button type="submit" class="btn btn-ds-edit mb-2"><i class="fa fa-envelope mr-2"></i>Avisar por correo a Administración y Logística</button>
+                    <small class="text-muted ml-2 mb-2">Envía un solo correo por documento y umbral; además se envía solo cada día.</small>
                 </form>
             </div>
 
@@ -35,7 +40,7 @@
                     <span class="text-muted">Total: @Model.Alertas.Count</span>
                 </div>
                 <div class="table-responsive">
-                    <table class="table table-hover mb-0 align-middle">
+                    <table data-paginar class="table table-hover mb-0 align-middle">
                         <thead class="thead-light">
                             <tr>
                                 <th>Categoría</th>
@@ -93,7 +98,7 @@
                 </div>
                 <p class="text-muted small px-3 pt-2 mb-0">Solo el documento vigente (el más reciente de cada vehículo y tipo) genera alertas; los anteriores quedan como historial.</p>
                 <div class="table-responsive">
-                    <table class="table table-hover mb-0 align-middle">
+                    <table data-paginar class="table table-hover mb-0 align-middle">
                         <thead class="thead-light">
                             <tr>
                                 <th>Vehículo</th>

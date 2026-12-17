@@ -1,15 +1,25 @@
-﻿@model ErrorViewModel
+@model ErrorViewModel
 @{
-    ViewData["Title"] = "Servicio temporalmente no disponible";
+    Layout = null;
+    var temporal = Context.Response.StatusCode == Microsoft.AspNetCore.Http.StatusCodes.Status503ServiceUnavailable;
 }
-
-<div class="container py-5 text-center">
-<h1 class="h3">No podemos completar esta solicitud en este momento.</h1>
-<p class="text-muted">El incidente fue registrado. Intente nuevamente en unos minutos.</p>
-
-@if (Model.ShowRequestId)
-{
-    <p class="text-muted"><small>Identificador de seguimiento: <code>@Model.RequestId</code></small></p>
-}
-<a asp-controller="Home" asp-action="Index" class="btn btn-ds-neutral">Ir al inicio</a>
-</div>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@(temporal ? "Servicio temporalmente no disponible" : "No se pudo completar la solicitud")</title>
+    <link href="~/css/style.css" rel="stylesheet" />
+</head>
+<body>
+    <main class="container py-5 text-center">
+        <h1 class="h3">No podemos completar esta solicitud en este momento.</h1>
+        <p class="text-muted">Intente nuevamente en unos minutos.</p>
+        @if (Model.ShowRequestId)
+        {
+            <p class="text-muted"><small>Identificador de seguimiento: <code>@Model.RequestId</code></small></p>
+        }
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Ir al inicio</a>
+    </main>
+</body>
+</html>

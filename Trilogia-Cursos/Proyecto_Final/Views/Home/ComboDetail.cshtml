@@ -40,8 +40,9 @@
 
             @if (Model.Disponible)
             {
-                <form asp-controller="Cart" asp-action="AddCombo" method="post" class="s4-combo-store-actions">
+                <form asp-controller="Cart" asp-action="AddCombo" method="post" data-cart-add class="s4-combo-store-actions">
                     @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@(Context.Request.PathBase + Context.Request.Path + Context.Request.QueryString)" />
                     <input type="hidden" name="comboId" value="@Model.ComboId" />
                     <label for="comboQuantity">Cantidad</label>
                     <input id="comboQuantity" type="number" name="cantidad" value="1" min="1" max="@Model.StockDisponible" class="form-control" />

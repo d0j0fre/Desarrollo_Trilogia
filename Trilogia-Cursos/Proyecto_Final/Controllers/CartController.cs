@@ -9,7 +9,6 @@ namespace Proyecto_Final.Controllers
 {
     public class CartController : Controller
     {
-        private const string CartSessionKey = "CartItems";
         private static readonly HashSet<string> PaymentMethods = new(StringComparer.OrdinalIgnoreCase)
         {
             "Efectivo contra entrega",
@@ -56,16 +55,20 @@ namespace Proyecto_Final.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Add(int productoId, int cantidad = 1)
+        public async Task<IActionResult> Add(int productoId, int cantidad = 1, string? returnUrl = null)
         {
             var product = await _storeDbService.GetStoreProductByIdAsync(productoId);
             if (product is null)
             {
-                return NotFound();
+                if (!EsPeticionEnSegundoPlano()) return NotFound();
+                TempData["ErrorMessage"] = "Este producto ya no está disponible en la tienda.";
+                return ResultadoAgregar(null);
             }
 
             var items = GetCartItems();
             var item = items.FirstOrDefault(x => x.ProductoId == productoId);
+            var solicitado = Math.Max(cantidad, 1);
+            if (item is not null) solicitado += item.Cantidad;
             if (item is null)
             {
                 items.Add(new CartItemViewModel
@@ -89,27 +92,35 @@ namespace Proyecto_Final.Controllers
             }
 
             SaveCartItems(items);
-            TempData["LoginSuccess"] = $"{product.Nombre} fue agregado al carrito.";
-            return RedirectToAction(nameof(Index));
+            var enCarrito = items.First(x => x.ProductoId == productoId && x.ItemType != CartItemTypes.Combo).Cantidad;
+            if (enCarrito < solicitado || (product.Stock <= 0 && enCarrito > 0))
+            {
+                TempData["WarningMessage"] = MensajeAjusteStock(product.Nombre, product.Stock, enCarrito);
+            }
+            else
+            {
+                TempData["LoginSuccess"] = $"{product.Nombre} fue agregado al carrito.";
+            }
+            return ResultadoAgregar(returnUrl);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> AddCombo(int comboId, int cantidad = 1, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> AddCombo(int comboId, int cantidad = 1, string? returnUrl = null, CancellationToken cancellationToken = default)
         {
             var combo = await _combos.GetStoreComboAsync(comboId, cancellationToken);
-            if (combo is null)
+            if (combo is null || !combo.Disponible)
             {
-                return NotFound();
-            }
-            if (!combo.Disponible)
-            {
-                return UnprocessableEntity(new { message = "El combo no está disponible en este momento." });
+                // M-05: el formulario de la tienda recibe un mensaje que dice qué producto del combo falta
+                // (antes: página 404 en blanco o un JSON genérico).
+                TempData["ErrorMessage"] = await ExplicarComboNoDisponibleAsync(comboId, cancellationToken);
+                return EsPeticionEnSegundoPlano() ? ResultadoAgregar(null) : RedirectToAction("Shop", "Home");
             }
 
             var items = GetCartItems();
             var item = items.FirstOrDefault(candidate =>
                 candidate.ItemType == CartItemTypes.Combo && candidate.ComboId == comboId);
+            var solicitadoCombo = Math.Max(cantidad, 1) + (item?.Cantidad ?? 0);
             if (item is null)
             {
                 items.Add(new CartItemViewModel
@@ -133,9 +144,46 @@ namespace Proyecto_Final.Controllers
             }
 
             SaveCartItems(items);
-            TempData["LoginSuccess"] = $"{combo.Nombre} fue agregado al carrito.";
-            return RedirectToAction(nameof(Index));
+            var comboEnCarrito = items.First(x => x.ItemType == CartItemTypes.Combo && x.ComboId == comboId).Cantidad;
+            if (comboEnCarrito < solicitadoCombo)
+            {
+                TempData["WarningMessage"] = MensajeAjusteStock(combo.Nombre, combo.StockDisponible, comboEnCarrito);
+            }
+            else
+            {
+                TempData["LoginSuccess"] = $"{combo.Nombre} fue agregado al carrito.";
+            }
+            return ResultadoAgregar(returnUrl);
         }
+
+        /// <summary>Unidades en el carrito, para refrescar el contador del encabezado.</summary>
+        [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public IActionResult Count() => Json(new { total = CartSession.CountUnits(HttpContext.Session) });
+
+        // Agregar no interrumpe la compra: la tienda (cart.js) recibe el resultado y el cliente sigue en la
+        // misma página. Sin JavaScript se vuelve a la página de origen, o al carrito si no se indicó.
+        private IActionResult ResultadoAgregar(string? returnUrl)
+        {
+            if (!EsPeticionEnSegundoPlano())
+            {
+                return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Index));
+            }
+
+            // Leer el aviso aquí lo consume: no vuelve a salir en la siguiente página.
+            var error = TempData["ErrorMessage"] as string;
+            var ajuste = TempData["WarningMessage"] as string;
+            var agregado = TempData["LoginSuccess"] as string;
+            return Json(new
+            {
+                level = error is not null ? "error" : ajuste is not null ? "warning" : "success",
+                message = error ?? ajuste ?? agregado,
+                total = CartSession.CountUnits(HttpContext.Session)
+            });
+        }
+
+        private bool EsPeticionEnSegundoPlano() =>
+            string.Equals(Request.Headers.XRequestedWith, "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -168,13 +216,19 @@ namespace Proyecto_Final.Controllers
                     if (combo is null || !combo.Disponible)
                     {
                         items.Remove(item);
-                        TempData["ErrorMessage"] = "Un combo del carrito ya no está disponible.";
+                        TempData["ErrorMessage"] = comboId.HasValue
+                            ? "Se quitó un combo del carrito. " + await ExplicarComboNoDisponibleAsync(comboId.Value, cancellationToken)
+                            : "Un combo del carrito ya no está disponible.";
                     }
                     else
                     {
                         item.StockDisponible = combo.StockDisponible;
                         item.Precio = combo.Precio;
                         item.Cantidad = Math.Min(cantidad, combo.StockDisponible);
+                        if (item.Cantidad < cantidad)
+                        {
+                            TempData["WarningMessage"] = MensajeAjusteStock(combo.Nombre, combo.StockDisponible, item.Cantidad);
+                        }
                     }
                 }
                 else
@@ -190,12 +244,42 @@ namespace Proyecto_Final.Controllers
                         item.StockDisponible = product.Stock;
                         item.Precio = product.Precio;
                         item.Cantidad = Math.Min(cantidad, Math.Max(product.Stock, 1));
+                        if (item.Cantidad < cantidad || (product.Stock <= 0 && item.Cantidad > 0))
+                        {
+                            TempData["WarningMessage"] = MensajeAjusteStock(product.Nombre, product.Stock, item.Cantidad);
+                        }
                     }
                 }
             }
 
             SaveCartItems(items);
             return RedirectToAction(nameof(Index));
+        }
+
+        /// <summary>Aviso cuando la cantidad pedida se ajusta al stock disponible.</summary>
+        // M-05: dice qué producto del combo no alcanza; si no se puede averiguar, el mensaje genérico.
+        private async Task<string> ExplicarComboNoDisponibleAsync(int comboId, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return ComboAvailability.Explain(await _combos.GetDetailAsync(comboId, cancellationToken));
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(exception, "No fue posible explicar por qué el combo {ComboId} no está disponible.", comboId);
+                return ComboAvailability.GenericMessage;
+            }
+        }
+
+        internal static string MensajeAjusteStock(string nombre, int stockDisponible, int cantidadFinal)
+        {
+            if (stockDisponible <= 0)
+            {
+                return $"{nombre} no tiene unidades disponibles por el momento. Revise el carrito antes de continuar.";
+            }
+
+            var unidades = stockDisponible == 1 ? "1 unidad disponible" : $"{stockDisponible} unidades disponibles";
+            return $"Solo hay {unidades} de {nombre}; la cantidad en el carrito se ajustó a {cantidadFinal}.";
         }
 
         [HttpPost]
@@ -406,14 +490,16 @@ namespace Proyecto_Final.Controllers
                     PedidoId = order.PedidoId,
                     TipoEntrega = model.TipoEntrega,
                     DireccionEntrega = model.DireccionEntrega,
+                    Subtotal = order.Subtotal,
+                    Impuesto = order.Impuesto,
                     Total = order.Total,
                     Items = confirmedItems
                 };
 
-                var destinatario =
-                    model.CorreoElectronico
-                    ?? HttpContext.Session.GetString("UserEmail")
-                    ?? string.Empty;
+                // Un correo vacío del formulario ("") no es null: se cae al correo de la sesión.
+                var destinatario = !string.IsNullOrWhiteSpace(model.CorreoElectronico)
+                    ? model.CorreoElectronico.Trim()
+                    : HttpContext.Session.GetString("UserEmail") ?? string.Empty;
 
                 var cliente =
                     HttpContext.Session.GetString("UserFullName")
@@ -438,7 +524,7 @@ namespace Proyecto_Final.Controllers
                     TempData["ErrorMessage"] = "El pedido fue confirmado, pero no fue posible enviar el comprobante por correo.";
                 }
 
-                HttpContext.Session.Remove(CartSessionKey);
+                HttpContext.Session.Remove(CartSession.Key);
 
                 TempData["OrderConfirmation"] =
                     JsonSerializer.Serialize(confirmacion);
@@ -624,19 +710,9 @@ namespace Proyecto_Final.Controllers
             return refreshed;
         }
 
-        private List<CartItemViewModel> GetCartItems()
-        {
-            var json = HttpContext.Session.GetString(CartSessionKey);
-            if (string.IsNullOrWhiteSpace(json))
-                return new List<CartItemViewModel>();
+        private List<CartItemViewModel> GetCartItems() => CartSession.Read(HttpContext.Session);
 
-            return JsonSerializer.Deserialize<List<CartItemViewModel>>(json) ?? new List<CartItemViewModel>();
-        }
-
-        private void SaveCartItems(List<CartItemViewModel> items)
-        {
-            HttpContext.Session.SetString(CartSessionKey, JsonSerializer.Serialize(items));
-        }
+        private void SaveCartItems(List<CartItemViewModel> items) => CartSession.Save(HttpContext.Session, items);
     }
 }
 

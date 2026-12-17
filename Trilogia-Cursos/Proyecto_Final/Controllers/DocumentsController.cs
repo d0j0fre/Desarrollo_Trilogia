@@ -232,9 +232,10 @@ public sealed class DocumentsController : Controller
     {
         try
         {
-            var count = await _alerts.GenerateAsync(UserId(), cancellationToken);
-            await AuditAsync("GENERAR_ALERTAS_DOCUMENTO", $"Generación idempotente: {count} alertas candidatas.");
-            TempData["SuccessMessage"] = $"Proceso completado: {count} alerta(s) nueva(s) o pendiente(s) de notificación.";
+            var result = await _alerts.GenerateDetailedAsync(UserId(), cancellationToken);
+            await AuditAsync("GENERAR_ALERTAS_DOCUMENTO", $"Generación idempotente: {result.Candidates} alertas candidatas, {result.EmailsSent} correos enviados, {result.EmailsFailed} fallidos.");
+            // M-03: el mensaje dice si salieron correos (o por qué no).
+            TempData["SuccessMessage"] = result.Describe();
         }
         catch (Exception exception) { HandleDatabaseError(exception, "generar alertas"); }
         return RedirectToAction(nameof(Alerts));
@@ -276,7 +277,8 @@ public sealed class DocumentsController : Controller
     {
         if (exception is SqlException sql && sql.Number >= 50000) _logger.LogWarning(exception, "Regla de negocio al {Operation}.", operation);
         else _logger.LogError(exception, "Error al {Operation}.", operation);
-        TempData["ErrorMessage"] = $"No fue posible {operation}.";
+        // POST-qa3-R3-05: una regla de negocio de la base trae su propio texto en espanol (por ejemplo "Ya existe un presupuesto activo para el departamento y año."); se muestra en vez del aviso generico.
+        TempData["ErrorMessage"] = exception is SqlException { Number: >= 50000 } rule && !string.IsNullOrWhiteSpace(rule.Message) ? rule.Message : $"No fue posible {operation}.";
     }
 
     private ViewResult InvalidDocumentForm(DocumentFormViewModel model)

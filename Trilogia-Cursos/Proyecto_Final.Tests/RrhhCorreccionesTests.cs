@@ -508,12 +508,13 @@ public sealed class RrhhCorreccionesTests
     [Fact]
     public void G2_36_ElMenuMuestraMiPortalATodoElPersonalYMisJornadasSoloAQuienPuedeAbrirlas()
     {
-        var layout = Read("Proyecto_Final", "Views", "Shared", "_Layout.cshtml");
-        var portal = layout.IndexOf("asp-controller=\"EmployeePortal\"", StringComparison.Ordinal);
-        var attendance = layout.IndexOf("asp-controller=\"MyAttendance\"", StringComparison.Ordinal);
+        // Desde la limpieza de la barra, los dos viven en «Administración › Mi espacio», que filtra por la autorización de cada pantalla.
+        var personal = NavigationMenu.AdminPanel.Single(s => s.Label == NavigationMenu.PersonalSectionLabel).Links;
 
-        Assert.Contains("@if (isLoggedIn && !isClient)", layout[(portal - 220)..portal], StringComparison.Ordinal);
-        Assert.Contains("CanOpenAsync(userRole, \"MyAttendance\", \"Index\")", layout[(attendance - 220)..attendance], StringComparison.Ordinal);
+        Assert.Contains(personal, l => l.Controller == "EmployeePortal" && l.Action == "Index");
+        Assert.Contains(personal, l => l.Controller == "MyAttendance" && l.Action == "Index");
+        Assert.Empty(NavigationMenu.GetScreenAccess("EmployeePortal", "Index").RoleLists);
+        Assert.Contains(NavigationMenu.GetScreenAccess("MyAttendance", "Index").Permissions, p => p.Code == "RRHH_JORNADAS_VER_PROPIAS");
     }
 
     // ───────────── BUD-QF · el formulario rápido de Presupuestos acepta decimales ─────────────

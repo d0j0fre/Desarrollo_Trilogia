@@ -88,10 +88,57 @@ namespace Proyecto_Final.Controllers
                 ModelState.AddModelError(string.Empty, CreditRejectionMessage(((Microsoft.Data.SqlClient.SqlException)ex.InnerException!).Number)!);
                 return View("Index", await BuildCreateModelAsync(model));
             }
+            catch (Exception ex) when (BusinessErrors.IsMissingIdentification(ex))
+            {
+                // POST-qa2-02 (CU-091-03): el pedido se factura al registrarlo y exige la identificación; no se creó nada.
+                ModelState.AddModelError(nameof(model.IdentificacionCliente), BusinessErrors.MissingIdentificationMessage);
+                ModelState.AddModelError(string.Empty, BusinessErrors.MissingIdentificationMessage + " Escríbala en «Identificación del cliente» y registre el pedido de nuevo.");
+                return View("Index", await BuildCreateModelAsync(model));
+            }
+            catch (Exception ex) when (BusinessErrors.TryGetMessage(ex, out _))
+            {
+                // POST-qa1-07 (CU-071-02): la regla del procedimiento («No hay stock suficiente para uno o más productos.»)
+                // está escrita para el usuario y se muestra tal cual, como en el resto de pantallas.
+                BusinessErrors.TryGetMessage(ex, out var mensaje);
+                ModelState.AddModelError(string.Empty, mensaje);
+                return View("Index", await BuildCreateModelAsync(model));
+            }
             catch (Exception)
             {
                 ModelState.AddModelError(string.Empty, "No fue posible registrar el pedido en este momento. Intente nuevamente.");
                 return View("Index", await BuildCreateModelAsync(model));
+            }
+        }
+
+        /// <summary>
+        /// Cotización antes de confirmar (obs. 3 y 1 de las pruebas post instalación): precio con las promociones activas,
+        /// IVA y total, igual a lo que registrará sp_Seller_CreateOrder. items = «productoId:cantidad,productoId:cantidad».
+        /// </summary>
+        [HttpGet]
+        public async Task<IActionResult> Quote(int clienteUsuarioId, string? items)
+        {
+            if (!IsAuthorizedSeller())
+                return Unauthorized();
+
+            var parsed = new List<(int ProductoId, int Cantidad)>();
+            foreach (var part in (items ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(200))
+            {
+                var pieces = part.Split(':');
+                if (pieces.Length == 2 && int.TryParse(pieces[0], out var productId) && int.TryParse(pieces[1], out var quantity)
+                    && productId > 0 && quantity is > 0 and <= 9999)
+                    parsed.Add((productId, quantity));
+            }
+            if (parsed.Count == 0)
+                return Json(new SellerOrderQuoteViewModel());
+
+            try
+            {
+                return Json(await _adminDbService.QuoteSellerOrderAsync(clienteUsuarioId > 0 ? clienteUsuarioId : null, parsed));
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(exception, "No fue posible cotizar el pedido de Venta móvil.");
+                return StatusCode(StatusCodes.Status503ServiceUnavailable);
             }
         }
 
@@ -235,6 +282,16 @@ namespace Proyecto_Final.Controllers
                     Estado        = result.Estado,
                     NumeroFactura = result.NumeroFactura,
                     RedirectUrl   = redirectUrl
+                });
+            }
+            catch (Exception ex) when (BusinessErrors.IsMissingIdentification(ex))
+            {
+                // POST-qa2-02: el pedido guardado sin conexión se queda en la cola con el error visible; no se pierde.
+                return Json(new SellerOfflineOrderSyncResponseViewModel
+                {
+                    Success = false,
+                    Message = BusinessErrors.MissingIdentificationMessage + " El pedido sigue guardado en la lista de pendientes de este dispositivo.",
+                    PedidoOfflineGuid = request.PedidoOfflineGuid
                 });
             }
             catch (Exception)

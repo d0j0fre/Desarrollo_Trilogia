@@ -24,7 +24,7 @@ public sealed class BudgetsController : Controller
         return View(new BudgetsIndexViewModel
         {
             Filter = filter, Budgets = await _budgets.ListAsync(filter), Departments = options.Departments,
-            Categories = options.Categories, NewBudget = new() { Year = filter.Year ?? DateTime.Today.Year }
+            Categories = options.Categories, NewBudget = new() { Year = filter.Year ?? CostaRicaClock.Today.Year }
         });
     }
 
@@ -79,7 +79,7 @@ public sealed class BudgetsController : Controller
     public async Task<IActionResult> Create(int? year)
     {
         await LoadOptionsAsync();
-        return View(new BudgetCreateViewModel { Year = year ?? DateTime.Today.Year });
+        return View(new BudgetCreateViewModel { Year = year ?? CostaRicaClock.Today.Year });
     }
 
     [HttpPost]
@@ -258,6 +258,9 @@ public sealed class BudgetsController : Controller
     {
         if (exception is SqlException sql && sql.Number >= 50000) _logger.LogWarning(exception, "Regla de negocio al {Operation}.", operation);
         else _logger.LogError(exception, "Error al {Operation}.", operation);
-        TempData["ErrorMessage"] = $"No fue posible {operation}.";
+        // M-06: la segregación de funciones (aprobar lo propio) se explica; el resto sigue la regla de POST-qa3-R3-05.
+        if (FinanceApprovalMessages.TrySegregation(exception, out var segregacion)) TempData["ErrorMessage"] = segregacion;
+        // POST-qa3-R3-05: una regla de negocio de la base trae su propio texto en espanol (por ejemplo "Ya existe un presupuesto activo para el departamento y año."); se muestra en vez del aviso generico.
+        else TempData["ErrorMessage"] = exception is SqlException { Number: >= 50000 } rule && !string.IsNullOrWhiteSpace(rule.Message) ? rule.Message : $"No fue posible {operation}.";
     }
 }

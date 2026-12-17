@@ -210,12 +210,12 @@ namespace Proyecto_Final.Models.Admin
         [Required(ErrorMessage = "La fecha inicial es obligatoria.")]
         [DataType(DataType.Date)]
         [Display(Name = "Fecha inicial")]
-        public DateTime FechaInicio { get; set; } = DateTime.Today;
+        public DateTime FechaInicio { get; set; } = CostaRicaClock.Today;
 
         [Required(ErrorMessage = "La fecha final es obligatoria.")]
         [DataType(DataType.Date)]
         [Display(Name = "Fecha final")]
-        public DateTime FechaFin { get; set; } = DateTime.Today;
+        public DateTime FechaFin { get; set; } = CostaRicaClock.Today;
 
         [Required(ErrorMessage = "Debe seleccionar el tipo de solicitud.")]
         [Display(Name = "Tipo de solicitud")]
@@ -245,7 +245,13 @@ namespace Proyecto_Final.Models.Admin
         public string? Motivo { get; set; }
         public string? UsuarioCambioNombre { get; set; }
         public DateTime FechaCambio { get; set; }
+
+        /// <summary>M-08: desde cuándo rige el salario (puede ser posterior o anterior a la fecha de registro).</summary>
+        public DateTime? FechaVigencia { get; set; }
     }
+
+    /// <summary>Fila de dbo.EmpleadoSalarioVigencias.</summary>
+    public sealed record EmployeeSalaryEffectiveViewModel(DateTime FechaVigencia, decimal Salario, string? Motivo);
 
     public class EmployeePortalViewModel
     {

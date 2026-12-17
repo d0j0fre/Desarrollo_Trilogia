@@ -63,10 +63,8 @@ public sealed class SmtpPaySlipEmailSender : IPaySlipEmailSender
     public Task SendLinkAsync(string recipient, string employee, Uri secureLink, byte[] pdf, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var safeEmployee = WebUtility.HtmlEncode(employee);
-        var safeLink = WebUtility.HtmlEncode(secureLink.AbsoluteUri);
         _emailService.SendEmail(recipient, "Boleta de pago disponible",
-            $"<p>Hola {safeEmployee},</p><p>Su boleta de pago se encuentra adjunta y también está disponible en el portal privado.</p><p><a href=\"{safeLink}\">Consultar boleta</a></p>", pdf, "boleta-de-pago.pdf");
+            EmailTemplateBuilder.BuildPaySlipEmail(employee, secureLink.AbsoluteUri), pdf, "boleta-de-pago.pdf");
         return Task.CompletedTask;
     }
 }
@@ -109,7 +107,7 @@ public sealed class PaySlipDbService : IPaySlipService
         await using var connection = new SqlConnection(_connectionString); await using var command = Command(connection, "dbo.sp_PaySlip_Obtener");
         command.Parameters.Add("@CalculoId", SqlDbType.BigInt).Value=calculationId; command.Parameters.Add("@UsuarioId", SqlDbType.Int).Value=userId; command.Parameters.Add("@PuedeGestionar", SqlDbType.Bit).Value=canManage;
         await connection.OpenAsync(cancellationToken); await using var reader=await command.ExecuteReaderAsync(cancellationToken); if(!await reader.ReadAsync(cancellationToken)) return null;
-        var model=new PaySlipViewModel{CalculoId=reader.GetInt64(0),PropietarioUsuarioId=reader.GetInt32(1),Empleado=reader.GetString(2),Periodo=reader.GetString(3),SalarioBase=reader.GetDecimal(4),HorasOrdinarias=reader.GetDecimal(5),HorasExtra=reader.GetDecimal(6),Comisiones=reader.GetDecimal(7),TotalBruto=reader.GetDecimal(8),TotalDeducciones=reader.GetDecimal(9),TotalNeto=reader.GetDecimal(10),Estado=reader.GetString(11),FechaPagoUtc=reader.IsDBNull(12)?null:reader.GetDateTime(12)};
+        var model=new PaySlipViewModel{CalculoId=reader.GetInt64(0),PropietarioUsuarioId=reader.GetInt32(1),Empleado=reader.GetString(2),Periodo=reader.GetString(3),SalarioBase=reader.GetDecimal(4),HorasOrdinarias=reader.GetDecimal(5),HorasExtra=reader.GetDecimal(6),Comisiones=reader.GetDecimal(7),TotalBruto=reader.GetDecimal(8),TotalDeducciones=reader.GetDecimal(9),TotalNeto=reader.GetDecimal(10),Estado=reader.GetString(11),FechaPagoUtc=reader.IsDBNull(12)?null:reader.GetUtcDateTime(12)};
         await reader.NextResultAsync(cancellationToken); while(await reader.ReadAsync(cancellationToken)) model.Lineas.Add(new PaySlipLineViewModel{Codigo=reader.GetString(0),Nombre=reader.GetString(1),Tipo=reader.GetString(2),Monto=reader.GetDecimal(3)});
         return model;
     }

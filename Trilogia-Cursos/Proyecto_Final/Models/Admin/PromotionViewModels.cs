@@ -27,6 +27,9 @@ namespace Proyecto_Final.Models.Admin
     {
         public int PromocionId { get; set; }
 
+        /// <summary>M-13: estado guardado de la promoción (solo lectura; se usa para avisar al abrir Editar).</summary>
+        public string? Estado { get; set; }
+
         [Required(ErrorMessage = "El nombre es obligatorio.")]
         [StringLength(150)]
         [Display(Name = "Nombre")]
@@ -42,7 +45,7 @@ namespace Proyecto_Final.Models.Admin
 
         [Required(ErrorMessage = "Seleccione el producto estratégico.")]
         [Display(Name = "Producto estratégico")]
-        public int ProductoId { get; set; }
+        public int? ProductoId { get; set; }
 
         [Range(1, 100000, ErrorMessage = "La cantidad mínima debe ser al menos 1.")]
         [Display(Name = "Cantidad mínima")]
@@ -66,12 +69,12 @@ namespace Proyecto_Final.Models.Admin
         [Required(ErrorMessage = "La fecha de inicio es obligatoria.")]
         [DataType(DataType.Date)]
         [Display(Name = "Fecha de inicio")]
-        public DateTime FechaInicio { get; set; } = DateTime.Today;
+        public DateTime FechaInicio { get; set; } = CostaRicaClock.Today;
 
         [Required(ErrorMessage = "La fecha de fin es obligatoria.")]
         [DataType(DataType.Date)]
         [Display(Name = "Fecha de fin")]
-        public DateTime FechaFin { get; set; } = DateTime.Today.AddDays(30);
+        public DateTime FechaFin { get; set; } = CostaRicaClock.Today.AddDays(30);
 
         [Range(0, 1000)]
         [Display(Name = "Prioridad")]
