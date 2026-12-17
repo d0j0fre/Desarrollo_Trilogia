@@ -40,8 +40,19 @@ namespace Proyecto_Final.Services
         {
             var lista = new List<CuentaViewModel>();
             await using var connection = new SqlConnection(_connectionString);
-            await using var command = new SqlCommand("dbo.sp_CuentasPresupuestarias_List", connection) { CommandType = CommandType.StoredProcedure };
             await connection.OpenAsync();
+
+            // El modelo mensual legado (scripts de database_Esteban) nunca se instaló en la base oficial:
+            // si su procedimiento no existe, no hay cuentas legadas que mostrar y la pantalla lo indica.
+            await using (var existe = new SqlCommand("SELECT OBJECT_ID(N'dbo.sp_CuentasPresupuestarias_List', N'P');", connection))
+            {
+                if (await existe.ExecuteScalarAsync() is null or DBNull)
+                {
+                    return lista;
+                }
+            }
+
+            await using var command = new SqlCommand("dbo.sp_CuentasPresupuestarias_List", connection) { CommandType = CommandType.StoredProcedure };
             await using var reader = await command.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
