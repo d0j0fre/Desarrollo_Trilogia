@@ -20,6 +20,6 @@
         </div>
         <div class="mt-3"><button name="submit" value="false" class="btn btn-ds-action">Guardar borrador</button> <button name="submit" value="true" class="btn btn-ds-action">Enviar</button></div>
     </form>
-    <table class="table"><thead><tr><th>Fecha</th><th>Ordinarias</th><th>Extra</th><th>Ausencia</th><th>Estado</th><th>Respuesta</th><th></th></tr></thead>
+    <table data-paginar class="table"><thead><tr><th>Fecha</th><th>Ordinarias</th><th>Extra</th><th>Ausencia</th><th>Estado</th><th>Respuesta</th><th></th></tr></thead>
     <tbody>@foreach(var item in Model.Jornadas){<tr><td>@item.Fecha.ToString("dd/MM/yyyy")</td><td>@item.HorasOrdinarias</td><td>@item.HorasExtra</td><td>@item.HorasAusencia</td><td>@item.Estado</td><td>@item.RespuestaSupervisor</td><td>@if (AttendanceRules.IsEditable(item.Estado)){<a asp-action="Index" asp-route-editar="@item.JornadaId" class="btn btn-sm btn-ds-edit">Completar</a>}</td></tr>}</tbody></table>
 </div>

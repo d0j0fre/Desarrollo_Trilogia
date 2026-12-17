@@ -6,7 +6,7 @@
         <div><a asp-controller="Budgets" asp-action="Index" class="btn btn-ds-view">Ir a presupuestos anuales</a> <a asp-action="Index" class="btn btn-ds-neutral">Volver a gastos</a></div>
     </div>
     <div class="alert alert-warning"><strong>Sólo lectura.</strong> No cree ni modifique cuentas mensuales; la migración 0010 conserva estos registros por compatibilidad.</div>
-    <div class="card"><div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Código</th><th>Nombre</th><th>Descripción</th><th class="text-right">Presupuesto mensual</th><th>Estado</th></tr></thead><tbody>
+    <div class="card"><div class="table-responsive"><table data-paginar class="table table-hover mb-0"><thead><tr><th>Código</th><th>Nombre</th><th>Descripción</th><th class="text-right">Presupuesto mensual</th><th>Estado</th></tr></thead><tbody>
     @if (!Model.Cuentas.Any()) { <tr><td colspan="5" class="text-center py-4 text-muted">No hay cuentas legadas.</td></tr> }
     @foreach (var account in Model.Cuentas) { <tr><td><strong>@account.Codigo</strong></td><td>@account.Nombre</td><td>@(account.Descripcion ?? "—")</td><td class="text-right">₡@account.PresupuestoMensual.ToString("N2")</td><td>@(account.Activo ? "Activa" : "Inactiva")</td></tr> }
     </tbody></table></div></div>

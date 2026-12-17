@@ -1,0 +1,94 @@
+/* Paginador de tablas largas (js/paginacion-tablas.js). Neutro: sin rojo, como la barra. */
+.tabla-pag-oculta {
+    display: none !important;
+}
+
+.tabla-paginador {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .85rem 1.25rem;
+    border-top: 1px solid var(--brand-border, rgba(31, 31, 31, .12));
+    background: var(--brand-white, #fff);
+}
+
+.tabla-paginador__resumen {
+    color: #6c757d;
+    font-size: .9rem;
+}
+
+.tabla-paginador .pagination {
+    flex-wrap: wrap;
+    gap: .25rem;
+}
+
+.tabla-paginador .page-link {
+    min-width: 2.4rem;
+    border-radius: 8px !important;
+    border: 1px solid var(--brand-border, rgba(31, 31, 31, .12));
+    margin-left: 0;
+    color: var(--brand-black, #1f1f1f);
+    background: var(--brand-white, #fff);
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.25;
+    cursor: pointer;
+}
+
+.tabla-paginador .page-link:hover {
+    background: var(--brand-surface, #fafafa);
+    color: var(--brand-black, #1f1f1f);
+}
+
+.tabla-paginador .page-link:focus,
+.tabla-paginador .page-link:focus-visible {
+    box-shadow: var(--brand-focus-ring, 0 0 0 .2rem rgba(212, 175, 55, .34));
+    outline: none;
+    z-index: 3;
+}
+
+.tabla-paginador .page-item.active .page-link {
+    background: var(--brand-black, #1f1f1f);
+    border-color: var(--brand-black, #1f1f1f);
+    color: var(--brand-white, #fff);
+}
+
+.tabla-paginador .page-item.disabled .page-link {
+    color: #adb5bd;
+    background: var(--brand-white, #fff);
+    cursor: default;
+}
+
+@media (max-width: 575.98px) {
+    .tabla-paginador {
+        justify-content: center;
+        padding: .75rem;
+    }
+
+    .tabla-paginador__resumen {
+        width: 100%;
+        text-align: center;
+    }
+
+    /* En el teléfono, Anterior y Siguiente quedan como flechas (conservan su nombre para lectores de pantalla). */
+    .tabla-paginador__texto {
+        display: none;
+    }
+
+    .tabla-paginador .pagination {
+        flex-wrap: nowrap;
+    }
+}
+
+/* Al imprimir se ve el listado completo, sin botones. */
+@media print {
+    .tabla-pag-oculta {
+        display: table-row !important;
+    }
+
+    .tabla-paginador {
+        display: none !important;
+    }
+}

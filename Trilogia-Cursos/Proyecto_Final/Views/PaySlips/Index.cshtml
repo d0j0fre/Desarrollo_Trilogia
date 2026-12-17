@@ -3,7 +3,7 @@
 @{ ViewData["Title"]="Boletas de pago"; }
 <div class="container py-4"><h2>Boletas de pago</h2><p>El correo incluye la boleta en PDF y un enlace HTTPS al portal privado.</p>
 <div class="table-responsive">
-<table class="table table-striped"><thead><tr><th>Período</th><th>Empleado</th><th>Bruto</th><th>Deducciones</th><th>Neto</th><th>Estado</th><th>Último envío</th><th></th></tr></thead><tbody>
+<table data-paginar class="table table-striped"><thead><tr><th>Período</th><th>Empleado</th><th>Bruto</th><th>Deducciones</th><th>Neto</th><th>Estado</th><th>Último envío</th><th></th></tr></thead><tbody>
 @if (Model.Count == 0)
 {
     <tr><td colspan="8" class="text-center text-muted py-4">Todavía no hay boletas: se generan al calcular la planilla de un empleado.</td></tr>
