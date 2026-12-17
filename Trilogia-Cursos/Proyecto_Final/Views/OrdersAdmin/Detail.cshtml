@@ -87,9 +87,7 @@
                     <div class="col-md-6 mb-3">
                         <label class="font-weight-bold d-block">Estado de pago</label>
                         <span>
-                            @(string.IsNullOrWhiteSpace(Model.EstadoPago)
-                                                        ? "No registrado"
-                                                        : Model.EstadoPago)
+                            @PaymentMethodNames.DisplayStatus(Model.EstadoPago, Model.MetodoPago)
                         </span>
                     </div>
 

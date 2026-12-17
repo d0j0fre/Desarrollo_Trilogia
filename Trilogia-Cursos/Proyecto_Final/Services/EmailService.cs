@@ -217,7 +217,7 @@ namespace Proyecto_Final.Services
                 .Replace("{{CLIENTE}}", Encode(cliente))
                 .Replace("{{PEDIDO}}", Encode("#" + pedidoId))
                 .Replace("{{FECHA}}", Encode(fecha.ToString("dd/MM/yyyy HH:mm", CostaRicaCulture)))
-                .Replace("{{METODO_PAGO}}", Encode(checkout.MetodoPago))
+                .Replace("{{METODO_PAGO}}", Encode(PaymentMethodNames.Display(checkout.MetodoPago)))
                 .Replace("{{TIPO_ENTREGA}}", Encode(checkout.TipoEntrega))
                 .Replace("{{DIRECCION}}", Encode(checkout.DireccionEntrega))
                 .Replace("{{PRODUCTOS}}", products.ToString())

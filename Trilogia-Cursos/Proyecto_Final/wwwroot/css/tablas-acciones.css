@@ -1,0 +1,63 @@
+/* Columna "Acciones" de las tablas (js/tablas-acciones.js): un solo estándar en todo el sistema.
+   El título y los botones quedan centrados en la misma columna, los botones apilados y del mismo
+   ancho. Antes se mezclaban reglas de varias hojas (caja fija de 360 px, celdas centradas con
+   título a la izquierda, etc.) y los botones parecían estar en otra columna. */
+.table th.col-acciones,
+.table td.col-acciones {
+    text-align: center !important;
+    vertical-align: middle !important;
+    white-space: nowrap;
+}
+
+.table td.col-acciones .admin-actions {
+    display: inline-flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    justify-content: center !important;
+    gap: .4rem !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    max-width: 100%;
+    margin: 0 auto !important;
+    vertical-align: middle;
+}
+
+.table td.col-acciones .admin-actions > form,
+.table td.col-acciones .admin-actions > .btn,
+.table td.col-acciones .admin-actions > a.btn {
+    width: 100% !important;
+    margin: 0 !important;
+}
+
+.table td.col-acciones .admin-actions > form > .btn {
+    width: 100% !important;
+}
+
+.table td.col-acciones .admin-actions .btn {
+    min-width: 112px;
+    justify-content: center;
+}
+
+/* Contenedores propios de algunas pantallas (Planilla, Empleados, etc.): también centrados. */
+.table td.col-acciones > div:not(.admin-actions) {
+    justify-content: center !important;
+    align-items: center;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.table td.col-acciones > .btn,
+.table td.col-acciones > form.d-inline,
+.table td.col-acciones > a.btn {
+    margin-left: .2rem !important;
+    margin-right: .2rem !important;
+}
+
+/* La columna Acciones mide lo que miden sus botones: sin el ancho mínimo fijo de 240px heredado,
+   que empujaba la columna fuera de la tabla en pantallas de 1366px. */
+.table th.col-acciones,
+.table td.col-acciones {
+    width: 1%;
+    min-width: 0 !important;
+}

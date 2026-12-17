@@ -9,14 +9,6 @@ namespace Proyecto_Final.Controllers
 {
     public class CartController : Controller
     {
-        private static readonly HashSet<string> PaymentMethods = new(StringComparer.OrdinalIgnoreCase)
-        {
-            "Efectivo contra entrega",
-            "SINPE Móvil simulado",
-            "Tarjeta demo",
-            "Transferencia simulada"
-        };
-
         private readonly StoreDbService _storeDbService;
         private readonly EmailService _emailService;
         private readonly PromotionsDbService _promotions;
@@ -324,8 +316,8 @@ namespace Proyecto_Final.Controllers
                 OperationToken = Guid.NewGuid(),
                 Cart = cart,
                 CorreoElectronico = HttpContext.Session.GetString("UserEmail"),
-                TipoEntrega = "Envío a domicilio",
-                MetodoPago = "Efectivo contra entrega"
+                TipoEntrega = DeliveryTypes.HomeDelivery,
+                MetodoPago = PaymentMethodNames.CashOnDelivery
             };
 
             // BUG-12-03: el carrito se ajustó al stock actual; se avisa antes de pagar.
@@ -344,11 +336,12 @@ namespace Proyecto_Final.Controllers
             // BUG-12-03: lo que el cliente pidió, antes de ajustar el carrito al stock actual.
             var solicitado = GetCartItems();
             model.Cart = await BuildCartViewModelAsync();
-            model.TipoEntrega = "Envío a domicilio";
+            model.TipoEntrega = DeliveryTypes.Normalize(model.TipoEntrega);
+            var retiro = DeliveryTypes.IsPickup(model.TipoEntrega);
             model.Identificacion = CostaRicanIdentificationAttribute.Normalize(model.Identificacion);
 
             model.MetodoPago = string.IsNullOrWhiteSpace(model.MetodoPago)
-                ? "Efectivo contra entrega"
+                ? PaymentMethodNames.CashOnDelivery
                 : model.MetodoPago.Trim();
 
             model.ReferenciaPago = string.IsNullOrWhiteSpace(model.ReferenciaPago)
@@ -393,28 +386,38 @@ namespace Proyecto_Final.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            if (string.IsNullOrWhiteSpace(model.Provincia))
+            // Retiro en local: no hace falta dirección; se ignoran los campos de envío.
+            if (retiro)
+            {
+                model.Provincia = model.Canton = model.Distrito = model.DireccionDetalle = null;
+                foreach (var campo in new[] { nameof(model.Provincia), nameof(model.Canton), nameof(model.Distrito), nameof(model.DireccionDetalle) })
+                {
+                    ModelState.Remove(campo);
+                }
+            }
+
+            if (!retiro && string.IsNullOrWhiteSpace(model.Provincia))
             {
                 ModelState.AddModelError(
                     nameof(model.Provincia),
                     "La provincia es obligatoria.");
             }
 
-            if (string.IsNullOrWhiteSpace(model.Canton))
+            if (!retiro && string.IsNullOrWhiteSpace(model.Canton))
             {
                 ModelState.AddModelError(
                     nameof(model.Canton),
                     "El cantón es obligatorio.");
             }
 
-            if (string.IsNullOrWhiteSpace(model.Distrito))
+            if (!retiro && string.IsNullOrWhiteSpace(model.Distrito))
             {
                 ModelState.AddModelError(
                     nameof(model.Distrito),
                     "El distrito es obligatorio.");
             }
 
-            if (string.IsNullOrWhiteSpace(model.DireccionDetalle))
+            if (!retiro && string.IsNullOrWhiteSpace(model.DireccionDetalle))
             {
                 ModelState.AddModelError(
                     nameof(model.DireccionDetalle),
@@ -428,7 +431,7 @@ namespace Proyecto_Final.Controllers
                     "La identificación es obligatoria.");
             }
 
-            if (!PaymentMethods.Contains(model.MetodoPago))
+            if (!PaymentMethodNames.IsStoreOption(model.MetodoPago))
             {
                 ModelState.AddModelError(
                     nameof(model.MetodoPago),
@@ -447,9 +450,10 @@ namespace Proyecto_Final.Controllers
                     "No se encontró un correo electrónico para enviar el comprobante.");
             }
 
-            model.DireccionEntrega =
-                $"{model.Pais}, {model.Provincia}, {model.Canton}, " +
-                $"{model.Distrito}. {model.DireccionDetalle}";
+            model.DireccionEntrega = retiro
+                ? DeliveryTypes.StorePickupAddress
+                : $"{model.Pais}, {model.Provincia}, {model.Canton}, " +
+                  $"{model.Distrito}. {model.DireccionDetalle}";
 
             if (model.OperationToken == Guid.Empty)
             {

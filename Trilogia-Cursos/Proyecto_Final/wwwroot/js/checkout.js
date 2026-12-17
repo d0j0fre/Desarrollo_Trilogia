@@ -208,3 +208,35 @@
         });
     });
 })();
+
+// Entrega y forma de pago: el retiro en local oculta la dirección y la opción elegida queda marcada.
+(function () {
+    "use strict";
+
+    document.addEventListener("DOMContentLoaded", function () {
+        var entrega = document.querySelector("[data-checkout-entrega]");
+        var direccion = document.querySelector("[data-checkout-direccion]");
+        var retiro = document.querySelector("[data-checkout-retiro]");
+
+        function actualizarEntrega() {
+            if (!entrega) return;
+            var esRetiro = entrega.value === "Retiro en local";
+            if (direccion) direccion.hidden = esRetiro;
+            if (retiro) retiro.hidden = !esRetiro;
+        }
+
+        if (entrega) {
+            entrega.addEventListener("change", actualizarEntrega);
+            actualizarEntrega();
+        }
+
+        var opciones = document.querySelectorAll(".s4-pago-opcion input[type=radio]");
+        function marcarPago() {
+            for (var i = 0; i < opciones.length; i++) {
+                opciones[i].closest(".s4-pago-opcion").classList.toggle("is-selected", opciones[i].checked);
+            }
+        }
+        for (var i = 0; i < opciones.length; i++) opciones[i].addEventListener("change", marcarPago);
+        marcarPago();
+    });
+})();

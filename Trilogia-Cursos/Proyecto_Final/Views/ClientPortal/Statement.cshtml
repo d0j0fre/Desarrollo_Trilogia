@@ -241,7 +241,7 @@
                                         <td>#@factura.PedidoId</td>
                                         <td>@factura.FechaFactura.ToString("dd/MM/yyyy")</td>
                                         <td>@factura.Estado</td>
-                                        <td>@(string.IsNullOrWhiteSpace(factura.MetodoPago) ? "No indicado" : factura.MetodoPago)</td>
+                                        <td>@(string.IsNullOrWhiteSpace(factura.MetodoPago) ? "No indicado" : Proyecto_Final.Services.PaymentMethodNames.Display(factura.MetodoPago))</td>
                                         <td>&#8353;@factura.Total.ToString("N2")</td>
                                     </tr>
                                 }

@@ -108,12 +108,21 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label>Método de entrega</label>
-                            <input class="form-control" value="Envío a domicilio" readonly />
-                            <input asp-for="TipoEntrega" type="hidden" value="Envío a domicilio" />
+                            <label for="TipoEntrega">Método de entrega</label>
+                            <select asp-for="TipoEntrega" class="form-control" data-checkout-entrega>
+                                @foreach (var tipo in Proyecto_Final.Services.DeliveryTypes.Store)
+                                {
+                                    <option value="@tipo">@tipo</option>
+                                }
+                            </select>
                         </div>
                     </div>
 
+                    <div class="s4-checkout-note s4-checkout-retiro" data-checkout-retiro @(Proyecto_Final.Services.DeliveryTypes.IsPickup(Model.TipoEntrega) ? "" : "hidden")>
+                        <strong>Retiro en local:</strong> retire su pedido en Supermercado Mayoreo, San José, Costa Rica, presentando el número de pedido y su identificación.
+                    </div>
+
+                    <div data-checkout-direccion @(Proyecto_Final.Services.DeliveryTypes.IsPickup(Model.TipoEntrega) ? "hidden" : "")>
                     <div class="s4-checkout-field-grid s4-checkout-field-grid--three">
                         <div class="form-group">
                             <label asp-for="Provincia"></label>
@@ -143,6 +152,7 @@
                         <input asp-for="DireccionDetalle" class="form-control" placeholder="Dirección escrita o señas" />
                         <span asp-validation-for="DireccionDetalle" class="text-danger"></span>
                     </div>
+                    </div>
                 </div>
 
                 <div class="s4-checkout-section">
@@ -150,37 +160,36 @@
                         <i class="fa fa-clipboard-list"></i>
                         <div>
                             <span>Paso 4</span>
-                            <h2>Pago simulado</h2>
+                            <h2>Forma de pago</h2>
                         </div>
                     </div>
 
                     <div class="s4-checkout-note">
-                        Este pago es una simulación académica. No se realizará ningún cobro real y no se deben ingresar datos bancarios sensibles.
+                        Puede pagar en efectivo o con tarjeta al recibir o retirar su pedido. Si elige SINPE Móvil o transferencia, le contactaremos con los datos de pago al confirmarlo. Nunca le pediremos números de tarjeta, códigos de seguridad ni claves.
                     </div>
 
-                    <div class="form-group">
-                        <label asp-for="MetodoPago"></label>
-                        <div class="btn-group-toggle s4-checkout-option-grid" data-toggle="buttons">
-                            <label class="btn btn-secondary s4-checkout-option @(Model.MetodoPago == "Efectivo contra entrega" ? "active" : "")">
-                                <input type="radio" asp-for="MetodoPago" value="Efectivo contra entrega" autocomplete="off"> Efectivo contra entrega
-                            </label>
-                            <label class="btn btn-secondary s4-checkout-option @(Model.MetodoPago == "SINPE Móvil simulado" ? "active" : "")">
-                                <input type="radio" asp-for="MetodoPago" value="SINPE Móvil simulado" autocomplete="off"> SINPE Móvil simulado
-                            </label>
-                            <label class="btn btn-secondary s4-checkout-option @(Model.MetodoPago == "Tarjeta demo" ? "active" : "")">
-                                <input type="radio" asp-for="MetodoPago" value="Tarjeta demo" autocomplete="off"> Tarjeta demo
-                            </label>
-                            <label class="btn btn-secondary s4-checkout-option @(Model.MetodoPago == "Transferencia simulada" ? "active" : "")">
-                                <input type="radio" asp-for="MetodoPago" value="Transferencia simulada" autocomplete="off"> Transferencia simulada
-                            </label>
+                    <fieldset class="form-group s4-pago-opciones">
+                        <legend class="col-form-label">@Html.DisplayNameFor(m => m.MetodoPago)</legend>
+                        <div class="s4-checkout-option-grid" role="radiogroup">
+                            @for (var i = 0; i < Proyecto_Final.Services.PaymentMethodNames.StoreOptions.Count; i++)
+                            {
+                                var opcion = Proyecto_Final.Services.PaymentMethodNames.StoreOptions[i];
+                                var seleccionada = string.Equals(Model.MetodoPago, opcion.Value, StringComparison.OrdinalIgnoreCase);
+                                var idOpcion = "pago-" + i;
+                                <label class="s4-pago-opcion @(seleccionada ? "is-selected" : "")" for="@idOpcion">
+                                    <input type="radio" id="@idOpcion" name="@Html.NameFor(m => m.MetodoPago)" value="@opcion.Value" @(seleccionada ? "checked" : "") />
+                                    <span class="s4-pago-opcion__nombre">@opcion.Label</span>
+                                    <span class="s4-pago-opcion__ayuda">@opcion.Help</span>
+                                </label>
+                            }
                         </div>
                         <span asp-validation-for="MetodoPago" class="text-danger"></span>
-                    </div>
+                    </fieldset>
 
                     <div class="form-group">
                         <label asp-for="ReferenciaPago"></label>
-                        <input asp-for="ReferenciaPago" class="form-control" maxlength="80" placeholder="Referencia opcional para SINPE o transferencia simulada" />
-                        <small class="form-text text-muted">No ingreses números reales de tarjeta, CVV ni datos bancarios.</small>
+                        <input asp-for="ReferenciaPago" class="form-control" maxlength="80" placeholder="Número de comprobante de SINPE Móvil o transferencia (opcional)" />
+                        <small class="form-text text-muted">Si ya pagó por SINPE Móvil o transferencia, anote el número de comprobante para agilizar la verificación.</small>
                         <span asp-validation-for="ReferenciaPago" class="text-danger"></span>
                     </div>
                 </div>
@@ -273,7 +282,10 @@
         </div>
     </div>
 </section>
+@section Styles {
+    <link rel="stylesheet" href="~/css/tienda-checkout.css" asp-append-version="true" />
+}
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script src="~/js/checkout.js"></script>
+    <script src="~/js/checkout.js" asp-append-version="true"></script>
 }
