@@ -100,6 +100,9 @@ public sealed class CheckoutProduccionTests
         Assert.Contains("col-acciones", js, StringComparison.Ordinal);
         Assert.Contains("text-align: center !important", css, StringComparison.Ordinal);
         Assert.Contains("min-width: 0 !important", css, StringComparison.Ordinal);
+        Assert.Contains("tabla-acciones-fija", js, StringComparison.Ordinal);
+        Assert.Contains(".table.tabla-acciones-fija td.col-acciones", css, StringComparison.Ordinal);
+        Assert.Contains("position: sticky", css, StringComparison.Ordinal);
     }
 
     private static string Leer(params string[] partes)

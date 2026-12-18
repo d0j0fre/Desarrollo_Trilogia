@@ -61,3 +61,19 @@
     width: 1%;
     min-width: 0 !important;
 }
+
+/* Tabla más ancha que la pantalla: Acciones queda fija a la derecha (la marca tablas-acciones.js). */
+.table.tabla-acciones-fija th.col-acciones,
+.table.tabla-acciones-fija td.col-acciones {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    background-color: var(--acciones-fondo, #fff);
+    background-clip: padding-box;
+    box-shadow: -10px 0 12px -10px rgba(0, 0, 0, .28);
+}
+
+.table.tabla-acciones-fija th.col-acciones {
+    z-index: 3;
+    background-color: var(--acciones-fondo-th, #fff);
+}
