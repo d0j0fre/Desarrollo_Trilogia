@@ -18,9 +18,11 @@ public interface IComboDbService
 public sealed class ComboDbService : IComboDbService
 {
     private readonly string _connectionString;
+    private readonly ILogger<ComboDbService> _logger;
 
-    public ComboDbService(IConfiguration configuration)
+    public ComboDbService(IConfiguration configuration, ILogger<ComboDbService> logger)
     {
+        _logger = logger;
         _connectionString = configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("No se encontró la configuración de base de datos.");
     }
@@ -167,10 +169,17 @@ public sealed class ComboDbService : IComboDbService
         command.Parameters.Add("@Buscar", SqlDbType.NVarChar, 150).Value =
             string.IsNullOrWhiteSpace(search) ? DBNull.Value : search.Trim();
         await connection.OpenAsync(cancellationToken);
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
         {
-            result.Add(MapStoreCombo(reader));
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                result.Add(MapStoreCombo(reader));
+            }
+        }
+
+        if (result.Count > 0)
+        {
+            await LoadStoreComboComponentsAsync(connection, result, cancellationToken);
         }
 
         return result;
@@ -184,8 +193,53 @@ public sealed class ComboDbService : IComboDbService
         await using var command = StoredProcedure("dbo.sp_Store_GetComboById", connection);
         command.Parameters.Add("@ComboId", SqlDbType.Int).Value = comboId;
         await connection.OpenAsync(cancellationToken);
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        return await reader.ReadAsync(cancellationToken) ? MapStoreCombo(reader) : null;
+        StoreComboViewModel combo;
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            if (!await reader.ReadAsync(cancellationToken))
+            {
+                return null;
+            }
+
+            combo = MapStoreCombo(reader);
+        }
+
+        await LoadStoreComboComponentsAsync(connection, [combo], cancellationToken);
+        return combo;
+    }
+
+    private async Task LoadStoreComboComponentsAsync(
+        SqlConnection connection,
+        IReadOnlyCollection<StoreComboViewModel> combos,
+        CancellationToken cancellationToken)
+    {
+        const string query = """
+            SELECT detalle.ComboId, producto.Nombre, producto.ImagenUrl
+            FROM OPENJSON(@ComboIds) WITH (ComboId int '$') AS ids
+            INNER JOIN dbo.Combos AS combo ON combo.ComboId = ids.ComboId AND combo.Activo = 1
+            INNER JOIN dbo.ComboDetalle AS detalle ON detalle.ComboId = combo.ComboId
+            INNER JOIN dbo.Productos AS producto ON producto.ProductoId = detalle.ProductoId AND producto.Activo = 1
+            ORDER BY detalle.ComboId, producto.Nombre, producto.ProductoId;
+            """;
+
+        var byId = combos.ToDictionary(combo => combo.ComboId);
+        await using var command = new SqlCommand(query, connection);
+        command.Parameters.Add("@ComboIds", SqlDbType.NVarChar, -1).Value = JsonSerializer.Serialize(byId.Keys);
+
+        try
+        {
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            var imageOrdinal = reader.GetOrdinal("ImagenUrl");
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                byId[reader.GetInt32(0)].Componentes.Add(new StoreComboComponent(
+                    reader.GetString(1), reader.IsDBNull(imageOrdinal) ? null : reader.GetString(imageOrdinal)));
+            }
+        }
+        catch (SqlException exception)
+        {
+            _logger.LogWarning(exception, "No fue posible cargar las imágenes de los componentes de la tienda.");
+        }
     }
 
     private static StoreComboViewModel MapStoreCombo(SqlDataReader reader) => new()

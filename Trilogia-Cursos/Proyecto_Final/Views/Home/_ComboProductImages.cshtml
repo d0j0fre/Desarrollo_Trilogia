@@ -1,0 +1,20 @@
+@model Proyecto_Final.Models.Admin.StoreComboViewModel
+@using Proyecto_Final.Services
+@{
+    var components = Model.Componentes.Take(4).ToList();
+}
+
+@if (components.Count == 0)
+{
+    <img src="@Url.Content(ProductImageFallback.Neutral)" alt="Imagen del combo no disponible" width="360" height="360" />
+}
+else
+{
+    <div class="combo-product-images @(components.Count == 1 ? "combo-product-images--single" : "")">
+        @foreach (var component in components)
+        {
+            <img src="@Url.Content(ProductImageFallback.Resolve(component.ImagenUrl, null))"
+                 alt="@component.Nombre" loading="lazy" width="360" height="360" />
+        }
+    </div>
+}

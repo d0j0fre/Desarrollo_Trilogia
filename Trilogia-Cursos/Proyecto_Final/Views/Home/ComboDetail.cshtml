@@ -17,15 +17,18 @@
     <section class="s4-combo-store-card">
         <div class="s4-combo-store-card__visual">
             <span class="s4-combo-store-card__pill"><i class="fa fa-box-open"></i> Combo</span>
-            <img src="@Url.Content(Model.ImagenUrl)" alt="Combo @Model.Nombre" />
+            <partial name="_ComboProductImages" model="Model" />
         </div>
         <div class="s4-combo-store-card__content">
             <span class="s3-home-eyebrow">Oferta armada por el comercio</span>
             <h1>@Model.Nombre</h1>
-            <p>@Model.Descripcion</p>
+            @if (!string.IsNullOrWhiteSpace(Model.Descripcion))
+            {
+                <p>@Model.Descripcion</p>
+            }
 
             <div class="s4-combo-store-facts">
-                <div><span>Componentes</span><strong>@Model.CantidadProductos</strong></div>
+                <div><span>@(Model.CantidadProductos == 1 ? "Componente" : "Componentes")</span><strong>@Model.CantidadProductos</strong></div>
                 <div><span>Disponibles</span><strong>@Model.StockDisponible</strong></div>
                 <div><span>Precio</span><strong>₡@Model.Precio.ToString("N2")</strong></div>
             </div>
