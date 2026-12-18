@@ -107,7 +107,12 @@ public sealed class StoreComboViewModel
     public int StockDisponible { get; set; }
     public int CantidadProductos { get; set; }
     public string ComponentesResumen { get; set; } = string.Empty;
-    public string ImagenUrl { get; set; } = "~/img/OFER-Combo.webp";
+    public List<StoreComboComponent> Componentes { get; } = new();
+    public string ImagenUrl => Componentes.Select(component => component.ImagenUrl)
+        .FirstOrDefault(url => !string.IsNullOrWhiteSpace(url))
+        ?? Proyecto_Final.Services.ProductImageFallback.Neutral;
     public bool ComponentesValidos { get; set; } = true;
     public bool Disponible => ComponentesValidos && StockDisponible > 0 && CantidadProductos > 0;
 }
+
+public sealed record StoreComboComponent(string Nombre, string? ImagenUrl);

@@ -129,12 +129,12 @@
                     {
                         var comboStockClass = combo.StockDisponible <= 0 ? "out" : combo.StockDisponible <= 3 ? "low" : "ok";
                         <article class="s3-product-card">
-                            <a asp-controller="Home" asp-action="ComboDetail" asp-route-id="@combo.ComboId" class="s3-product-card__image">
-                                <img src="@Url.Content(combo.ImagenUrl)" alt="Combo @combo.Nombre" loading="lazy" width="360" height="360" />
+                            <a asp-controller="Home" asp-action="ComboDetail" asp-route-id="@combo.ComboId" class="s3-product-card__image" aria-label="Ver @combo.Nombre">
+                                <partial name="_ComboProductImages" model="combo" />
                             </a>
                             <div class="s3-product-card__body">
                                 <div class="s3-product-card__topline">
-                                    <span class="s3-product-card__category">Combo · @combo.CantidadProductos componentes</span>
+                                    <span class="s3-product-card__category">Combo · @combo.CantidadProductos @(combo.CantidadProductos == 1 ? "componente" : "componentes")</span>
                                     <small class="s3-stock-dot @comboStockClass"></small>
                                 </div>
                                 <h3>@combo.Nombre</h3>

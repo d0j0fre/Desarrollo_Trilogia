@@ -767,6 +767,32 @@
     transition: transform .16s ease;
 }
 
+.combo-product-images {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+}
+
+.combo-product-images--single {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.s3-product-card__image .combo-product-images img,
+.s4-combo-store-card__visual .combo-product-images img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 190px;
+    aspect-ratio: 1;
+    object-fit: contain;
+    border-radius: .5rem;
+}
+
+.s4-combo-store-card__visual .combo-product-images img {
+    max-height: 290px;
+}
+
 .s3-product-card:hover .s3-product-card__image img {
     transform: scale(1.035);
 }
