@@ -173,7 +173,7 @@
                                                 <div class="small text-muted">@vencida.DiasAtraso día(s) de atraso · pendiente ₡@vencida.Pendiente.ToString("N2")</div>
                                             }
                                         </td>
-                                        <td>@(string.IsNullOrWhiteSpace(factura.MetodoPago) ? "No indicado" : factura.MetodoPago)</td>
+                                        <td>@(string.IsNullOrWhiteSpace(factura.MetodoPago) ? "No indicado" : Proyecto_Final.Services.PaymentMethodNames.Display(factura.MetodoPago))</td>
                                         <td>₡@factura.Total.ToString("N2")</td>
                                     </tr>
                                 }

@@ -43,7 +43,7 @@ namespace Proyecto_Final.Services
             {
                 pdf.Mono(SimplePdfDocument.Columns(
                     (f.NumeroFactura, 24), ($"#{f.PedidoId}", 7), (f.FechaFactura.ToString("dd/MM/yyyy"), 10),
-                    (f.Estado, 11), (f.MetodoPago ?? "-", 16), (SimplePdfDocument.Money(f.Total), -20)));
+                    (f.Estado, 11), (string.IsNullOrWhiteSpace(f.MetodoPago) ? "-" : PaymentMethodNames.Display(f.MetodoPago), 16), (SimplePdfDocument.Money(f.Total), -20)));
             }
 
             pdf.Heading("Cargos y pagos");
